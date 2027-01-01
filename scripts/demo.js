@@ -32,6 +32,7 @@ Home:
 Paint the study
 Plant a herb garden`
 const COLORS = [2, 0, 4, 5, 2, 1, 3, 0, 5]
+const PLANTS = ['flower', 'berries', 'cactus', 'bonsai', 'mushroom', 'lemon', 'succulent', 'monstera', 'flower']
 const BOOKS = [
   ['Middlemarch', 'George Eliot', 5, '#7a2e3a', 5, 12], ['The Moonstone', 'Wilkie Collins', 4, '#1f5c63', 4, 30], ['Dracula', 'Bram Stoker', 4, '#2b2440', 4, 9],
   ['Jane Eyre', 'Charlotte Brontë', 5, '#a8571d', 3, 24], ['Kim', 'Rudyard Kipling', 3, '#3d6b35', 3, 2], ['Persuasion', 'Jane Austen', 5, '#35508f', 2, 14],
@@ -55,7 +56,7 @@ export function demo() {
   const add = (k, r) => { const id = r.id ?? `${k}${n++}`; s[k][id] = { ...r, id, t: 1 }; return id }
   const log = (title, when, more) => add('logs', { item: items[title], at: when, n: 1, ...more })
   readList(LIST).forEach((g, i) => {
-    const goal = add('goals', { id: `demo-${i}-goal`, title: g.title, bunch: g.bunch, color: COLORS[i], due: '', note: '', year: 2027, made: made + i })
+    const goal = add('goals', { id: `demo-${i}-goal`, title: g.title, bunch: g.bunch, color: COLORS[i], plant: PLANTS[i], due: '', note: '', year: 2027, made: made + i })
     g.items.forEach((it, pos) => {
       items[it.title] = add('items', { goal, pos, title: g.bunch ? it.title : '', ...settings({ ...it, ...(it.mode === 'avoid' && { from: '2027-01-01' }) }) })
       it.steps.forEach((t, k) => log(it.title, at(5, 10) - k, { title: t, status: k < 2 ? 2 : k === 2 ? 1 : 0, f: {} }))

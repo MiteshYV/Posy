@@ -32,9 +32,9 @@ function Title({ t, at, leave = 99, lines, x = 150, y = 190, size = 112, center 
   })}</div>)}</h1>
 }
 // A vase standing on the shelf. `x` is its centre, `h` its height.
-function Pot({ x, h, color, seed, ps, lift = 0, squash = 0 }) {
+function Pot({ x, h, color, seed, ps, plant, lift = 0, squash = 0 }) {
   return <div className="pot" style={{ left: x - h * 100 / 260, top: SHELF - h + 3 - lift, width: h * 200 / 260, height: h, transform: `scale(${1 + squash * .5},${1 - squash})`, ...(lift > 4 && { '--cast': 'transparent' }) }}>
-    <Vase color={color} seed={seed} items={ps.map((p, id) => ({ id, p }))} label="" /></div>
+    <Vase plant={plant} color={color} seed={seed} items={ps.map((p, id) => ({ id, p }))} label="" /></div>
 }
 const Plate = ({ x, name, note, show = 1 }) => <div className="plate" style={{ left: x - 400, opacity: show, transform: `translateY(${(1 - show) * 24}px)` }}><b>{name}</b><span>{note}</span></div>
 
@@ -44,8 +44,8 @@ function Grow({ t }) {
   const read = [...SPINES.keys()].reduce((n, i) => n + out(part(t, 4.15 + i * .3, 4.55 + i * .3)), 0) / SPINES.length
   let bx = 1480
   return <>
-    <Title t={t} at={.9} leave={3.3} lines={['Every goal', 'starts as a bud.']} />
-    <Title t={t} at={3.75} lines={['It opens as you', 'make progress.']} />
+    <Title t={t} at={.9} leave={3.3} lines={['Every goal', 'starts small.']} />
+    <Title t={t} at={3.75} lines={['It grows as you', 'make progress.']} />
     <Pot x={1210} h={620} color={2} seed={3} ps={[read]} lift={(1 - drop(fall)) * 900} squash={land} />
     {SPINES.map(([c, h, w], i) => { const x = bx, a = part(t, 4 + i * .3, 4.55 + i * .3); bx += w + 3; return <div key={c} className="book" style={{ left: x, top: SHELF - h - (1 - drop(a)) * 950, width: w, height: h, background: c }} /> })}
     <Plate x={1210} name="Read 24 books" note={`${Math.round(read * 24)} of 24 books`} show={out(part(t, 1.3, 1.9))} />
@@ -56,7 +56,7 @@ function Bunch({ t }) {
   const p = BUNCH.map((_, i) => out(part(t, 9.1 + i * .55, 9.9 + i * .55)))
   return <>
     <Title t={t} at={8.2} lines={['Club goals together,', 'get a bouquet.']} size={100} y={150} />
-    {BUNCH.map((b, i) => <div key={b} className="chip" style={{ top: 440 + i * 88, transform: `translateX(${(1 - back(part(t, 8.5 + i * .1, 9.1 + i * .1))) * -900}px)` }}>
+    {BUNCH.map((b, i) => <div key={b} className="chip" style={{ top: 440 + i * 88, opacity: t < 8.5 ? 0 : 1, transform: `translateX(${(1 - back(part(t, 8.5 + i * .1, 9.1 + i * .1))) * -900}px)` }}>
       <i><svg viewBox="0 0 24 24" style={{ transform: `scale(${back(part(t, 9.1 + i * .55, 9.5 + i * .55))})` }}><circle cx="12" cy="12" r="12" /><path d="M6 12.5l4 4 8-9" /></svg></i>{b}</div>)}
     <Pot x={1500} h={690} color={0} seed={6} ps={p} />
     <Plate x={1500} name="Keep moving" note={`${p.filter(v => v > .5).length} of 4 done`} />
@@ -89,13 +89,13 @@ function Sync({ t }) {
     <Plate x={1380} name="No account. No cloud." note="Encrypted, over your own Wi-Fi" show={out(part(t, 18.9, 19.5))} />
   </>
 }
-const LAST = [[2, 3, [1]], [0, 6, [1, 1, 1]], [5, 1, [1]], [3, 4, [1, 1, 1, 1, 1]], [4, 2, [1]], [1, 8, [1, 1, 1]], [2, 11, [1]]]
+const LAST = [[1, 1, [1], 'lemon'], [0, 6, [1, 1, 1]], [5, 2, [1], 'cactus'], [3, 0, [1], 'bonsai'], [0, 3, [1], 'mushroom'], [4, 3, [1], 'monstera'], [1, 1, [1], 'succulent']]
 function End({ t }) {
   return <>
     {[...Array(34).keys()].map(i => { const a = part(t, 22.9 + (i * 37 % 20) / 12, 25.6 + (i * 37 % 20) / 12); return a > 0 && a < 1 && <div key={i} className="petal" style={{ left: (i * 613) % W + Math.sin(a * 6 + i) * 50, top: mix(-40, SHELF + 300, a), background: [COLORS[i % 6].petal, COLORS[i % 6].deep][i % 2], transform: `rotate(${a * 500 + i * 50}deg)` }} /> })}
     <Title t={t} at={22} lines={['Posy']} size={270} center y={40} x={100} />
     <Title t={t} at={22.45} lines={['New Year goals that bloom.']} size={62} center y={350} x={100} />
-    {LAST.map(([color, seed, ps], i) => { const a = part(t, 21.7 + i * .12, 23.1 + i * .12); return <Pot key={i} x={222 + i * 246} h={380} color={color} seed={seed} ps={ps.map((_, j) => out(clamp(a * 1.5 - j * .1)))} /> })}
+    {LAST.map(([color, seed, ps, plant], i) => { const a = part(t, 21.7 + i * .12, 23.1 + i * .12); return <Pot key={i} x={222 + i * 246} h={380} plant={plant} color={color} seed={seed} ps={ps.map((_, j) => out(clamp(a * 1.5 - j * .1)))} /> })}
     <Plate x={W / 2} name="For Mac and Android" note="github.com/MiteshYV/Posy" show={out(part(t, 23.2, 23.9))} />
   </>
 }

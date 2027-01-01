@@ -5,8 +5,10 @@ import { pretty, tidy } from './seal.js'
 import * as store from './store.js'
 import EntryForm from './Entry.jsx'
 import Form, { GroupPick } from './Form.jsx'
+import { PHASES, phaseOf, sample, STEPS } from './growth.js'
 import { groupOf, inGroups, isQuick, oneTap } from './kinds.js'
 import List, { Attempt, Bar, doneNow, TapSwitch, today } from './List.jsx'
+import { PLANTS } from './Plants.jsx'
 import Paste from './Paste.jsx'
 import { day, Petals, Sheet } from './ui.jsx'
 import Vase from './Vase.jsx'
@@ -18,7 +20,7 @@ const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`
 const IDEAS = [
   { title: 'Read 24 books', bunch: false, color: 2, items: [{ kind: 'books', target: 24 }] },
   { title: 'Feel stronger', bunch: true, color: 0, items: [{ title: 'Run', kind: 'distance', target: 300 }, { title: 'Strength sessions', kind: 'sessions', target: 80 }, { title: 'Book a health check', kind: 'tick' }] },
-  { title: 'See new places', bunch: false, color: 4, items: [{ kind: 'places', target: 5 }] }
+  { title: 'See new places', bunch: false, color: 4, plant: 'monstera', items: [{ kind: 'places', target: 5 }] }
 ]
 
 function Tick({ item, label, onLog, onEntry }) {
@@ -27,18 +29,26 @@ function Tick({ item, label, onLog, onEntry }) {
     onChange={() => !oneTap(item) ? onEntry(item, done ?? null) : item.done ? store.put({ logs: item.entries.map(l => ({ ...l, x: true })) }) : onLog(item)} /><span>{label}</span></label>
 }
 
+// Where the plant is among its ten phases, and what comes next.
+function Growth({ goal }) {
+  const names = PHASES[goal.plant] ?? PHASES.flower, now = phaseOf(goal.p)
+  return <details className="growth"><summary><span><b>{names[now]}</b><small>Phase {now + 1} of 10{now < 9 ? ` · next is ${names[now + 1].toLowerCase()}${now ? `, at ${Math.round(STEPS[now + 1] * 100)}%` : ''}` : ''}</small></span></summary>
+    <ol>{names.map((n, k) => <li key={n} className={k === now ? 'now' : k > now ? 'later' : ''} aria-current={k === now || undefined}><Vase plant={goal.plant} color={goal.color} seed={seedOf(goal.id)} items={[{ id: 0, p: sample(k) }]} label="" /><small>{n}</small></li>)}</ol></details>
+}
+
 function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onLog, onAttempt, onEdit, onDelete }) {
   const [party, setParty] = useState(0), was = useRef(goal.doneCount)
   useEffect(() => { if (goal.doneCount > was.current) setParty(n => n + 1); was.current = goal.doneCount }, [goal.doneCount])
   const d = daysLeft(goal.due, goal.year), only = goal.bunch ? item : goal.items[0]
   return <Sheet title={goal.title} onClose={item ? onBack : onClose} wide over={toast}>
-    <div className="stage"><Vase color={goal.color} items={goal.items} seed={seedOf(goal.id)} label={`${goal.title}: ${status(goal)}`} />
+    <div className="stage"><Vase plant={goal.plant} color={goal.color} items={goal.items} seed={seedOf(goal.id)} label={`${goal.title}: ${status(goal)}`} />
       <button className="round" onClick={onClose} aria-label="Close">×</button></div>
     {party > 0 && <Petals key={party} color={goal.color} />}
     <div className="body">
       {item && <button className="text back" onClick={onBack}>‹ {goal.title}</button>}
       <h2>{item ? item.title : goal.title}</h2>
       {!item && <p className="meta">{goal.bunch && `${status(goal)}, `}{d > 0 ? `${plural(d, 'day')} left` : goal.due ? `was due ${day(goal.due + 'T12:00')}` : `${goal.year} has ended`}</p>}
+      {!item && <Growth goal={goal} />}
       {!item && goal.note && <p className="note">{goal.note}</p>}
       {only ? only.mode === 'tick' ? <div><Tick item={only} label="Done" onLog={onLog} onEntry={onEntry} /><TapSwitch item={only} /></div> : <List key={only.id} item={only} goal={goal} onLog={onLog} onAttempt={onAttempt} onOpen={l => onEntry(only, l)} />
         : <ul className="items">{goal.items.map(i => <li className="item" key={i.id}>{i.mode === 'tick' ? <Tick item={i} label={i.title} onLog={onLog} onEntry={onEntry} />
@@ -75,10 +85,20 @@ function Todo({ list, onOpen, ...act }) {
 
 function Arrange({ goals, onClose }) {
   const [now] = useState(goals.map(g => g.id)) // keep the order still while groups change
-  return <Sheet title="Arrange groups" onClose={onClose} wide><div className="body entry"><button className="round" onClick={onClose} aria-label="Close">×</button>
-    <h2>Arrange groups</h2><p>Choose where each goal stands. Pick “New group…” to make your own.</p>
-    <ul className="arrange">{now.map(id => goals.find(g => g.id === id)).filter(Boolean).map(g => <li key={g.id}><b>{g.title}</b>
-      <GroupPick label={`Group for ${g.title}`} value={g.group ?? ''} auto={groupOf({ items: g.items })} onChange={group => store.put({ goals: [{ ...store.get().goals[g.id], group }] })} /></li>)}</ul>
+  const [before, setBefore] = useState(null)
+  const edit = (id, p) => ({ ...store.get().goals[id], ...p })
+  const mix = () => {
+    setBefore(before ?? Object.fromEntries(goals.map(g => [g.id, g.plant ?? 'flower'])))
+    const kinds = Object.keys(PLANTS), from = Math.floor(Math.random() * kinds.length)
+    store.put({ goals: now.map((id, k) => edit(id, { plant: kinds[(from + k * 3) % kinds.length] })) })
+  }
+  const undo = () => { store.put({ goals: Object.entries(before).map(([id, plant]) => edit(id, { plant })) }); setBefore(null) }
+  return <Sheet title="Arrange shelf" onClose={onClose} wide><div className="body entry"><button className="round" onClick={onClose} aria-label="Close">×</button>
+    <h2>Arrange shelf</h2><p>Choose where each goal stands and what it grows into. Pick “New group…” to make your own.</p>
+    <div className="foot"><button className="line" onClick={mix}>Mix up the plants</button>{before && <button className="text" onClick={undo}>Undo</button>}</div>
+    <ul className="arrange">{now.map(id => goals.find(g => g.id === id)).filter(Boolean).map(g => <li key={g.id}><Vase plant={g.plant} color={g.color} items={g.items} seed={seedOf(g.id)} label="" /><b>{g.title}</b>
+      <GroupPick label={`Group for ${g.title}`} value={g.group ?? ''} auto={groupOf({ items: g.items })} onChange={group => store.put({ goals: [edit(g.id, { group })] })} />
+      <select aria-label={`Plant for ${g.title}`} value={g.plant ?? 'flower'} onChange={e => store.put({ goals: [edit(g.id, { plant: e.target.value })] })}>{Object.entries(PLANTS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></li>)}</ul>
     <div className="foot"><button className="solid" onClick={onClose}>Done</button></div></div></Sheet>
 }
 
@@ -168,7 +188,7 @@ export default function App() {
     <header>
       <div className="year"><button onClick={() => setYear(year - 1)} disabled={year <= first} aria-label="Previous year">‹</button>
         <h1>{year}</h1><button onClick={() => setYear(year + 1)} disabled={year >= last} aria-label="Next year">›</button></div>
-      <p>{goals.length > 0 && <><b>{full} of {goals.length}</b> in full bloom<br /></>}
+      <p>{goals.length > 0 && <><b>{full} of {goals.length}</b> fully grown<br /></>}
         {left > 0 ? `${plural(left, 'day')} left` : 'This year has ended'}</p>
       <nav>{store.platform !== 'web' && <button className="line" onClick={() => setUi({ at: 'sync' })}>Sync{link && sync.state === 'error' && <i className="dot" aria-label=" needs attention" />}</button>}
         <button className="solid new" onClick={() => fresh()}>New goal</button></nav>
@@ -179,16 +199,16 @@ export default function App() {
       {list.length > 0 && <Todo list={list} {...acts} onOpen={(g, i) => setUi({ at: 'goal', id: g.id, item: g.bunch ? i.id : null })} />}
       <div className="shelves">
         {goals.length === 0 && <main>
-          <section className="hello"><h2>The shelf is ready</h2><p>Each goal is a flower, and a bunch of related items makes a bouquet. They open as you make progress.</p>{year >= thisYear() && <button className="line" onClick={() => setUi({ at: 'paste' })}>Paste my list</button>}</section>
+          <section className="hello"><h2>The shelf is ready</h2><p>Each goal is a plant, from flowers to bonsai. Related items grow together. They grow as you make progress.</p>{year >= thisYear() && <button className="line" onClick={() => setUi({ at: 'paste' })}>Paste my list</button>}</section>
           {year >= thisYear() && IDEAS.map((d, i) => <button className="cell idea" key={d.title} onClick={() => fresh(d)}>
-            <Vase color={d.color} items={d.items.map((_, j) => ({ id: j, p: [.55, 1, .7][(i + j) % 3] }))} seed={[1, 2, 3][i]} label="" />
+            <Vase plant={d.plant} color={d.color} items={d.items.map((_, j) => ({ id: j, p: [.55, 1, .7][(i + j) % 3] }))} seed={[1, 2, 3][i]} label="" />
             <span className="plate"><b>{d.title}</b><span>Start from this idea</span></span></button>)}</main>}
         {goals.length > 1 && <div className="filter" role="group" aria-label="Show a group"><button aria-pressed={!pick} onClick={() => setOnly(null)}>All</button>
           {groups.map(([n, l]) => <button key={n} aria-pressed={pick === n} onClick={() => setOnly(pick === n ? null : n)}>{n} <small>{l.length}</small></button>)}
           <button className="arr" onClick={() => setUi({ at: 'arrange' })}>Arrange</button></div>}
         {groups.filter(([n]) => !pick || n === pick).map(([n, l]) => <section key={n} className="group"><h2>{n}</h2>
           <main>{l.map(g => <button className="cell" key={g.id} onClick={() => setUi({ at: 'goal', id: g.id })}>
-            <Vase color={g.color} items={g.items} seed={seedOf(g.id)} label="" />
+            <Vase plant={g.plant} color={g.color} items={g.items} seed={seedOf(g.id)} label="" />
             <span className="plate"><b>{g.title}</b><span>{status(g)}</span></span></button>)}</main></section>)}
       </div>
     </div>

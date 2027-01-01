@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { empty, merge, view, pace, daysLeft, status, have, missing, isEmpty, amount, readAmount, itemStatus, oldAttempts } from '../src/model.js'
 import { guess, readList, describe, groupOf, inGroups, oneTap } from '../src/kinds.js'
+import { part, PHASES, phaseOf, sample, share, STEPS, suggestPlant } from '../src/growth.js'
 import { seal, open, newCode, tidy, pretty } from '../src/seal.js'
 
 const base = () => ({
@@ -174,4 +175,20 @@ test('pasted headings and steps', () => {
   const l = readList('Fitness:\n- Cycle twice a week\n1 triathlon\n> Pick a race\n> Train\n\n1. Plant a tree')
   assert.equal(l.length, 2); assert.equal(l[0].bunch, true); assert.equal(l[0].items.length, 2)
   assert.deepEqual(l[0].items[1].steps, ['Pick a race', 'Train']); assert.equal(l[0].items[1].mode, 'all'); assert.equal(l[1].title, 'Plant a tree')
+})
+
+test('every plant has ten phases, in order', () => {
+  assert.equal(STEPS.length, 10)
+  for (const [k, names] of Object.entries(PHASES)) { assert.equal(names.length, 10, k); assert.equal(new Set(names).size, 10, k) }
+  for (let k = 0; k < 10; k++) assert.equal(phaseOf(sample(k)), k)
+  assert.equal(phaseOf(0), 0); assert.equal(phaseOf(.01), 1); assert.equal(phaseOf(.999), 8); assert.equal(phaseOf(1), 9)
+})
+test('a plant is finished only when its goal is, whatever the number of items', () => {
+  for (const n of [1, 2, 3, 5, 8, 20]) {
+    const items = p => Array.from({ length: n }, () => ({ p }))
+    assert.ok(share(items(1), 5, 9).every(p => p === 1), `full ${n}`); assert.ok(share(items(0), 5, 9).every(p => p === 0), `empty ${n}`)
+    assert.ok(share(items(.95), 5, 9).some(p => p < 1), `nearly ${n}`)
+  }
+  assert.deepEqual(share([{ p: 1 }, { p: 0 }], 2, 9), [1, 0])
+  assert.equal(part(.5, 0, 1), .5); assert.equal(suggestPlant([{ kind: 'food' }]), 'lemon')
 })

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { canTap, groupOf, GROUPS, guess, KINDS, MODES, oneTap, PER, settings, setup, TYPES } from './kinds.js'
+import { suggestPlant } from './growth.js'
+import { PLANTS } from './Plants.jsx'
 import * as store from './store.js'
 import Vase, { COLORS } from './Vase.jsx'
 import { isoDay, Sheet } from './ui.jsx'
@@ -21,7 +23,7 @@ export function GroupPick({ value, auto, onChange, label = 'Group on the shelf' 
   const own = [...new Set(Object.values(store.get().goals).filter(g => !g.x && g.group).map(g => g.group))], names = [...new Set([...own, ...(value ? [value] : []), ...GROUPS])]
   if (typing) return <input autoFocus value={value} maxLength="30" placeholder="Name the group" aria-label={`New ${label[0].toLowerCase()}${label.slice(1)}`} onChange={e => onChange(e.target.value)} onBlur={() => { onChange(value.trim()); setTyping(false) }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
   return <select value={value || ''} aria-label={label} onChange={e => { if (e.target.value === '+') { onChange(''); setTyping(true) } else onChange(e.target.value) }}>
-    <option value="">{auto} (automatic)</option>{names.map(n => <option key={n}>{n}</option>)}<option value="+">New group…</option></select>
+    <option value="">Auto: {auto}</option>{names.map(n => <option key={n}>{n}</option>)}<option value="+">New group…</option></select>
 }
 
 function Fields({ row, up }) {
@@ -63,7 +65,7 @@ function Track({ row: r, up, name = '', ends }) {
       {tap}
       <details><summary>Customise what each entry records</summary>
         <Fields row={r} up={up} />
-        {(r.mode === 'rhythm' || r.mode === 'avoid') && <>{num('enough', r.mode === 'avoid' ? 'Counts as achieved at the end if you kept (% of days)' : 'Full bloom at (% of the year)', { min: 1, max: 100 })}<small>Below 100 leaves room for sick days and bad weeks.</small></>}
+        {(r.mode === 'rhythm' || r.mode === 'avoid') && <>{num('enough', r.mode === 'avoid' ? 'Counts as achieved at the end if you kept (% of days)' : 'Fully grown at (% of the year)', { min: 1, max: 100 })}<small>Below 100 leaves room for sick days and bad weeks.</small></>}
         <label className="field">One entry is called a<input value={r.noun ?? ''} onChange={e => up({ noun: e.target.value })} /></label>
         {(r.mode === 'count' || r.mode === 'all') && <fieldset><legend>Status names</legend><div className="target">{[0, 1, 2].map(i =>
           <input key={i} value={r.words[i]} onChange={e => up({ words: r.words.map((w, j) => j === i ? e.target.value : w) })} aria-label={`Status ${i + 1}`} />)}</div></fieldset>}
@@ -72,7 +74,7 @@ function Track({ row: r, up, name = '', ends }) {
 }
 
 export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
-  const [f, set] = useState(() => ({ title: goal?.title ?? '', bunch: goal?.bunch ?? false, color: goal?.color ?? Math.floor(Math.random() * COLORS.length), group: goal?.group ?? '', due: goal?.due ?? '', note: goal?.note ?? '' }))
+  const [f, set] = useState(() => ({ title: goal?.title ?? '', bunch: goal?.bunch ?? false, plant: goal?.plant ?? (goal?.id ? 'flower' : ''), color: goal?.color ?? Math.floor(Math.random() * COLORS.length), group: goal?.group ?? '', due: goal?.due ?? '', note: goal?.note ?? '' }))
   const [rows, setRows] = useState(() => goal?.items?.length ? goal.items.map(toRow) : [blank('tick')])
   const [err, setErr] = useState(''), last = useRef(), grew = useRef(false)
   useEffect(() => { if (grew.current) { last.current?.focus(); grew.current = false } }, [rows.length])
@@ -104,7 +106,7 @@ export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
     if (used.some(r => r.mode === 'avoid' && r.from && r.from > (f.due || `${goal?.year ?? year}-12-31`))) return setErr('The start date is after the end date.')
     const id = goal?.id ?? store.uid(), kept = new Set(used.map(r => r.id)), old = store.get().items
     store.put({
-      goals: [{ id, ...f, title: f.title.trim(), note: f.note.trim(), group: f.group.trim(), year: goal?.year ?? year, made: goal?.made ?? Date.now() }],
+      goals: [{ id, ...f, plant, title: f.title.trim(), note: f.note.trim(), group: f.group.trim(), year: goal?.year ?? year, made: goal?.made ?? Date.now() }],
       items: [
         ...used.map((r, pos) => ({ id: r.id ?? store.uid(), goal: id, pos, title: f.bunch ? r.title.trim() : '', ...settings(r) })),
         ...(goal?.id ? goal.items.filter(i => !kept.has(i.id)).map(i => ({ ...old[i.id], x: true })) : [])
@@ -113,9 +115,10 @@ export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
     onSaved(id)
   }
   const finish = label => <label className="field">{label}<input type="date" value={f.due || (label === 'Ends on' ? `${goal?.year ?? year}-12-31` : '')} onChange={e => up({ due: e.target.value })} /></label>
+  const used = f.bunch ? rows.filter(r => r.title.trim()) : rows.slice(0, 1), plant = f.plant || suggestPlant(used)
   const preview = (f.bunch ? rows : rows.slice(0, 1)).map(r => ({ id: r.key, p: .8 }))
   return <Sheet title={goal?.id ? 'Edit goal' : 'New goal'} onClose={onClose} wide sticky>
-    <div className="stage"><Vase color={f.color} items={preview} seed={seed} label="Preview" />
+    <div className="stage"><Vase plant={plant} color={f.color} items={preview} seed={seed} label="Preview" />
       <button className="round" onClick={onClose} aria-label="Close">×</button></div>
     <form className="body" onSubmit={save} noValidate>
       <h2>{goal?.id ? 'Edit goal' : `New goal for ${year}`}</h2>
@@ -134,7 +137,9 @@ export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
             <Track row={r} up={p => edit(r.key, p)} name={` for item ${i + 1}`} /></div>)}
           <button type="button" className="line" onClick={more}>Add another</button></fieldset>}
       <label className="field">Group on the shelf<GroupPick value={f.group} auto={groupOf({ items: f.bunch ? rows.filter(r => r.title.trim()) : rows.slice(0, 1) })} onChange={group => up({ group })} /></label>
-      <fieldset><legend>Flower</legend><div className="swatches">{COLORS.map((c, i) =>
+      <fieldset><legend>Plant</legend><div className="plants">{Object.entries(PLANTS).map(([k, n]) =>
+        <label key={k}><input type="radio" name="plant" checked={plant === k} onChange={() => up({ plant: k })} /><Vase plant={k} color={f.color} items={[{ id: 0, p: 1 }]} seed={2} label="" /><span>{n}</span></label>)}</div></fieldset>
+      <fieldset><legend>Colour</legend><div className="swatches">{COLORS.map((c, i) =>
         <label key={c.name} title={c.name}><input type="radio" name="color" checked={f.color === i} onChange={() => up({ color: i })} aria-label={c.name} /><i style={{ background: c.petal, '--eye': c.eye }} /></label>)}</div></fieldset>
       {!(rows[0].mode === 'avoid' && !f.bunch) && finish('Finish by (optional)')}
       <label className="field">Why it matters (optional)<textarea rows="2" value={f.note} onChange={e => up({ note: e.target.value })} /></label>

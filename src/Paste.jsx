@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, readList, settings } from './kinds.js'
+import { suggestPlant } from './growth.js'
 import * as store from './store.js'
 import { COLORS } from './Vase.jsx'
 import { Sheet } from './ui.jsx'
@@ -11,7 +12,7 @@ export default function Paste({ year, onClose, onAdded }) {
     const now = Date.now(), patch = { goals: [], items: [], logs: [] }
     goals.forEach((g, k) => {
       const goal = store.uid()
-      patch.goals.push({ id: goal, title: g.title, bunch: g.bunch, color: k % COLORS.length, due: '', note: '', year, made: now + k })
+      patch.goals.push({ id: goal, title: g.title, bunch: g.bunch, color: k % COLORS.length, plant: suggestPlant(g.items), due: '', note: '', year, made: now + k })
       g.items.forEach((i, pos) => {
         const item = store.uid()
         patch.items.push({ id: item, goal, pos, title: g.bunch ? i.title : '', ...settings(i) })

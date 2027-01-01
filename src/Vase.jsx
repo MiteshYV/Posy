@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { PLANTS, Plant, Visitor } from './Plants.jsx'
+import { part } from './growth.js'
 
 // [petal, darker petal, centre, vase]
 export const COLORS = [
@@ -20,17 +22,20 @@ const PETALS = [
   { n: 6, d: 'M0 0C-.62-.45-.56-.95-.2-.97Q0-.84.2-.97C.56-.95 .62-.45 0 0Z', eye: .22 }
 ]
 
-// Petals start folded upright inside the bud and fan out to a full circle.
-function Bloom({ r, p, kind, c }) {
+// Two seed leaves, then a green bud, then petals that fan out from folded to a full circle.
+export function Bloom({ r, p: grown, kind, c }) {
+  const p = part(grown, .28, 1), bud = part(grown, .06, .24), seedling = 1 - part(grown, .12, .28)
   const { n, d, eye } = PETALS[kind % PETALS.length]
   const order = [...Array(n).keys()].sort((a, b) => a % 2 - b % 2)
   const size = r * (.5 + .5 * p), open = .1 + .9 * p
   return <>
+    <g className="grow" style={{ transform: `scale(${seedling * (grown > 0 ? .7 + grown * 2 : .32)})` }}><path d="M0 2C-5-12-22-17-31-10C-26 3-10 8 0 2Z" fill="#3f9a4f" /><path d="M0 2C5-12 22-17 31-10C26 3 10 8 0 2Z" fill="#57b562" /></g>
     {order.map(i => <path key={i} d={d} fill={i % 2 ? c.petal : c.deep} className="grow"
-      style={{ transform: `rotate(${((i + .5) / n * 360 - 180) * open}deg) scale(${size})` }} />)}
-    <g className="grow" style={{ transform: `scale(${1 - p})` }}>
+      style={{ transform: `rotate(${((i + .5) / n * 360 - 180) * open}deg) scale(${size * bud})` }} />)}
+    <g className="grow" style={{ transform: `scale(${(1 - p) * bud})` }}>
       <path d={`M${-r * .3} ${-r * .18}C${-r * .34} ${r * .3} ${r * .34} ${r * .3} ${r * .3} ${-r * .18}L${r * .1} ${-r * .05}L0 ${-r * .3}L${-r * .1} ${-r * .05}Z`} fill="#2f7d3f" />
     </g>
+    {grown > 0 && [...Array(8).keys()].map(i => <circle key={i} r={r * .045} fill={c.eye} className="grow" style={{ transform: `rotate(${i * 45}deg) translateY(${-r * (eye + .1) * (p >= 1 ? 1 : .5)}px) scale(${p >= 1 ? 1 : 0})` }} />)}
     <g className="grow" style={{ transform: `scale(${p < .3 ? 0 : p})` }}>
       <circle r={r * eye} fill={c.eye} /><circle r={r * eye * .5} cx={-r * .05} cy={-r * .05} fill="#fff" opacity=".22" />
     </g>
@@ -57,14 +62,19 @@ function layout(n) {
   })
 }
 
-export default function Vase({ color, items, seed = 0, label }) {
+export default function Vase({ plant = 'flower', ...props }) {
+  return PLANTS[plant] && plant !== 'flower' ? <Plant plant={plant} {...props} /> : <Flowers {...props} />
+}
+export const pair = color => [COLORS[color] ?? COLORS[0], COLORS[MATE[color] ?? 3]]
+
+function Flowers({ color, items, seed = 0, label }) {
   const id = useId(), main = COLORS[color] ?? COLORS[0], mate = COLORS[MATE[color] ?? 3]
   const n = items.length, slim = n <= 1, neck = slim ? 160 : 170
   const shape = (slim ? SLIM : WIDE)[seed % 3], half = slim ? 13 : seed % 3 === 1 ? 46 : seed % 3 ? 36 : 30
   const spots = n ? layout(n) : []
   // Far flowers (higher up) are drawn first so near ones overlap them.
   const flowers = items.map((it, i) => {
-    const s = spots[i], k = .5 + .5 * it.p
+    const s = spots[i], k = .1 + (it.p > 0 ? .12 : 0) + .38 * part(it.p, 0, .3) + .4 * part(it.p, .2, 1)
     return { ...s, x: 100 + (s.x - 100) * (.55 + .45 * k), y: neck + (s.y - neck) * k, p: it.p, i, id: it.id }
   }).sort((a, b) => spots[a.i].y - spots[b.i].y)
   return <svg className="vase" viewBox="0 0 200 260" role="img" aria-label={label}>
@@ -76,7 +86,7 @@ export default function Vase({ color, items, seed = 0, label }) {
       return <g key={f.id}>
         <path className="stem" style={{ d: `path("M${foot} ${neck + 4}Q${mx} ${my} ${f.x} ${f.y}")` }} fill="none" stroke="#2f7d3f" strokeWidth={slim ? 5 : 4} strokeLinecap="round" />
         {(n < 6 || f.i % 2 === 0) && <path className="grow" fill={f.i % 2 ? '#3f9a4f' : '#256b36'} d="M0 0C6-16 24-20 36-14C30 0 14 8 0 0Z"
-          style={{ transform: `translate(${mx}px,${my + 14}px) scale(${(f.i % 2 ? -1 : 1) * (.45 + .5 * f.p)},${.45 + .5 * f.p})` }} />}
+          style={{ transform: `translate(${mx}px,${my + 14}px) scale(${(f.i % 2 ? -1 : 1) * part(f.p, .1, .9) * .95},${part(f.p, .1, .9) * .95})` }} />}
       </g>
     })}
     {flowers.map(f => <g key={f.id} className="grow" style={{ transform: `translate(${f.x}px,${f.y}px)` }}>
@@ -90,5 +100,6 @@ export default function Vase({ color, items, seed = 0, label }) {
       <path d="M128 150C118 190 150 220 122 270H210V150Z" fill="#2b0c22" opacity=".16" />
       <path d={slim ? 'M92 168V198C92 212 76 216 74 238' : 'M76 180C72 196 56 206 54 228'} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".38" />
     </g>
+    <Visitor on={n > 0 && items.every(i => i.p >= 1)} c={mate} />
   </svg>
 }

@@ -45,7 +45,7 @@ function Year({ item, color }) {
 }
 const many = (n, w) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`
 function Routine({ item, color }) {
-  const facts = item.mode === 'rhythm' ? [item.run > 1 && `${many(item.run, item.per)} in a row`, `${item.met} of ${many(item.cells.length, item.per)} done, full bloom at ${item.need}`]
+  const facts = item.mode === 'rhythm' ? [item.run > 1 && `${many(item.run, item.per)} in a row`, `${item.met} of ${many(item.cells.length, item.per)} done, fully grown at ${item.need}`]
     : [`${many(item.kept, 'good day')}`, `${item.slips} missed`, item.over ? 'finished' : `${item.left} to go`]
   const ends = item.cells.length > 0 && `${day(item.cells[0].t)} to ${day(item.cells.at(-1).t)}`
   return <>{item.mode === 'avoid' && <><Bar item={item} color={color} /><small>{ends}</small></>}<Year item={item} color={color} /><small>{facts.filter(Boolean).join(' · ')}</small></>
@@ -117,7 +117,7 @@ export default function List({ item, goal, onOpen, onLog, onAttempt }) {
   return <section className="list">
     <div className="row"><span className="num big">{itemStatus(item)}</span>{rated.length > 1 && <small>{(rated.reduce((a, b) => a + b) / rated.length).toFixed(1)} stars on average</small>}</div>
     {streak ? <Challenge item={item} color={goal.color} onLog={onLog} onOpen={onOpen} onAttempt={onAttempt} /> : routine ? <Routine item={item} color={goal.color} /> : <Bar item={item} color={goal.color} />}
-    {(hint || item.done) && !streak && <small>{item.done ? routine ? 'In full bloom' : 'Finished' : hint}</small>}
+    {(hint || item.done) && !streak && <small>{item.done ? routine ? 'Fully grown' : 'Finished' : hint}</small>}
     {streak ? null : quickly ? <div className="adder"><button className="solid wide" disabled={doneToday} onClick={() => tap ? onLog(item) : onOpen(null)}>{doneToday ? 'Done today' : single ? 'Log today' : `Log a ${noun}`}</button>
       {(tap || doneToday) && <button className="line" onClick={() => onOpen(doneToday ? today(item)[0] : null)}>With details</button>}</div>
       : amounts ? <form className="adder" onSubmit={quick}><input {...(item.unit === 'min' ? { type: 'text' } : { type: 'number', step: 'any', inputMode: 'decimal' })} value={n} onChange={e => setN(e.target.value)} placeholder={item.unit === 'min' ? '49:30' : item.unit || 'Amount'} aria-label={`Amount${item.unit ? ` in ${item.unit}` : ''}`} />

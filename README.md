@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="docs/images/hero.png" alt="Posy: a shelf of vases, each holding flowers in full bloom" width="100%">
+<img src="docs/images/hero.png" alt="Posy: a shelf with a lemon tree, a bouquet, a cactus, a bonsai, toadstools, a monstera and succulents, all fully grown" width="100%">
 
 <br>
 
-**Posy turns your New Year goals into flowers.**<br>
-Every goal starts as a bud and opens as you make progress. Related goals grow together as a bouquet.
+**Posy turns your New Year goals into plants.**<br>
+Every goal starts as a seed and grows as you make progress. Related goals grow together.
 
 For Mac (Apple silicon) and Android
 
@@ -13,7 +13,7 @@ For Mac (Apple silicon) and Android
 
 ## See it bloom
 
-[![A short film showing a goal growing from a bud to a flower](docs/images/posy.gif)](docs/posy.mp4)
+[![A short film showing a goal growing from a seed to a flower](docs/images/posy.gif)](docs/posy.mp4)
 
 <div align="center"><sub><a href="docs/posy.mp4">Watch it in full quality</a></sub></div>
 
@@ -22,6 +22,12 @@ For Mac (Apple silicon) and Android
 <img src="docs/images/mac.png" alt="Posy on a Mac, with today's to-do list on the left and goals standing on grouped shelves on the right">
 
 <img src="docs/images/phones.png" alt="Five phone screens: today's to-do list, a reading list with star ratings and covers, a 30-day challenge with its past attempts, a year without soda at 45 percent, and the shelf in dark mode">
+
+## Eight plants, ten phases each
+
+Pick what each goal grows into. The plant always shows how far you are, from a seed to something worth a visit from a butterfly.
+
+<img src="docs/images/plants.png" alt="A chart of eight plants, each in ten phases of growth: flowers, bonsai, berry bush, succulents, cactus, monstera, fruit tree and toadstools">
 
 ## A goal for every kind of goal
 
@@ -40,7 +46,7 @@ Most trackers only count. Posy knows that reading a book, dropping a habit and r
 ## Highlights
 
 - **Lists with real detail.** Give a book an author, a star rating, a review and a cover. Ten kinds of detail are built in: text, notes, stars, numbers, dates, choices, yes or no, links, checklists and photos.
-- **Bouquets.** Club related goals together, and each one becomes a flower in the same vase.
+- **Goals that grow together.** Club related goals, and each one becomes part of the same plant: a flower in the bouquet, a cane on the berry bush, an arm of the cactus.
 - **A clear to-do list.** What's open today, this week and this month, in one place.
 - **Shelves in groups.** Goals sort themselves into Fitness, Learning, Food and more. Move them around or name your own groups.
 - **One tap, if you want it.** Choose which goals finish with a single tap. The rest ask first, so nothing gets ticked off by accident.
@@ -61,7 +67,7 @@ Learn the piano
 > First full song
 ```
 
-A heading ending in a colon starts a bouquet, a blank line ends it, and `>` adds a step to the goal above.
+A heading ending in a colon starts a group that grows together, a blank line ends it, and `>` adds a step to the goal above.
 
 ## Private by design
 
@@ -102,11 +108,12 @@ One React interface is wrapped with [Electron](https://www.electronjs.org) for t
 | --- | --- |
 | `src/model.js` | Goals, entries, merging, dates and progress |
 | `src/kinds.js` | The ready-made goal types, and reading goals from plain words |
-| `src/Vase.jsx` | The flowers and vases, all drawn in code |
+| `src/Vase.jsx`, `src/Plants.jsx` | The plants and pots, all drawn in code |
+| `src/growth.js` | The ten phases of each plant. Open `/video/plants.html` in `npm run dev` to see them all |
 | `src/store.js`, `src/seal.js` | Saving, syncing and encryption |
 | `src/App.jsx`, `List.jsx`, `Entry.jsx`, `Form.jsx`, `Paste.jsx` | The screens |
 | `electron/main.js` | The Mac window, saved files and the sync server |
-| `video/` | The film above, built from the app's own flowers |
+| `video/` | The film above, built from the app's own drawings |
 
 Goals on the Mac are in `~/Library/Application Support/Posy/`.
 
