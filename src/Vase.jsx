@@ -1,5 +1,6 @@
-import { useId } from 'react'
-import { PLANTS, Plant, Visitor } from './Plants.jsx'
+import { useId, useRef } from 'react'
+import { Guests, Sway, useRest } from './Motion.jsx'
+import { PLANTS, Plant } from './Plants.jsx'
 import { part } from './growth.js'
 
 // [petal, darker petal, centre, vase]
@@ -67,7 +68,9 @@ export default function Vase({ plant = 'flower', ...props }) {
 }
 export const pair = color => [COLORS[color] ?? COLORS[0], COLORS[MATE[color] ?? 3]]
 
-function Flowers({ color, items, seed = 0, label }) {
+function Flowers({ color, items, seed = 0, label, live }) {
+  const ref = useRef()
+  useRest(ref, live)
   const id = useId(), main = COLORS[color] ?? COLORS[0], mate = COLORS[MATE[color] ?? 3]
   const n = items.length, slim = n <= 1, neck = slim ? 160 : 170
   const shape = (slim ? SLIM : WIDE)[seed % 3], half = slim ? 13 : seed % 3 === 1 ? 46 : seed % 3 ? 36 : 30
@@ -77,21 +80,22 @@ function Flowers({ color, items, seed = 0, label }) {
     const s = spots[i], k = .1 + (it.p > 0 ? .12 : 0) + .38 * part(it.p, 0, .3) + .4 * part(it.p, .2, 1)
     return { ...s, x: 100 + (s.x - 100) * (.55 + .45 * k), y: neck + (s.y - neck) * k, p: it.p, i, id: it.id }
   }).sort((a, b) => spots[a.i].y - spots[b.i].y)
-  return <svg className="vase" viewBox="0 0 200 260" role="img" aria-label={label}>
+  const all = n ? items.reduce((a, i) => a + i.p, 0) / n : 0, foot = f => 100 + (f.x - 100) * .22
+  return <svg ref={ref} className={live ? 'vase live' : 'vase'} viewBox="0 0 200 260" role="img" aria-label={label}>
     <defs><clipPath id={id}><path d={shape} /></clipPath></defs>
     <ellipse cx="112" cy="259" rx="74" ry="5" fill="var(--cast)" />
     <ellipse cx="100" cy={neck} rx={half} ry="5" fill="#2b0c22" opacity=".55" />
     {flowers.map(f => {
-      const foot = 100 + (f.x - 100) * .22, mx = foot + (f.x - foot) * .35, my = (neck + f.y) / 2
-      return <g key={f.id}>
-        <path className="stem" style={{ d: `path("M${foot} ${neck + 4}Q${mx} ${my} ${f.x} ${f.y}")` }} fill="none" stroke="#2f7d3f" strokeWidth={slim ? 5 : 4} strokeLinecap="round" />
+      const at = foot(f), mx = at + (f.x - at) * .35, my = (neck + f.y) / 2
+      return <Sway key={f.id} x={at} y={neck} i={f.i} a={slim ? 1.7 : 1.3}>
+        <path className="stem" style={{ d: `path("M${at} ${neck + 4}Q${mx} ${my} ${f.x} ${f.y}")` }} fill="none" stroke="#2f7d3f" strokeWidth={slim ? 5 : 4} strokeLinecap="round" />
         {(n < 6 || f.i % 2 === 0) && <path className="grow" fill={f.i % 2 ? '#3f9a4f' : '#256b36'} d="M0 0C6-16 24-20 36-14C30 0 14 8 0 0Z"
           style={{ transform: `translate(${mx}px,${my + 14}px) scale(${(f.i % 2 ? -1 : 1) * part(f.p, .1, .9) * .95},${part(f.p, .1, .9) * .95})` }} />}
-      </g>
+      </Sway>
     })}
-    {flowers.map(f => <g key={f.id} className="grow" style={{ transform: `translate(${f.x}px,${f.y}px)` }}>
+    {flowers.map(f => <Sway key={f.id} x={foot(f)} y={neck} i={f.i} a={slim ? 1.7 : 1.3}><g className="grow" style={{ transform: `translate(${f.x}px,${f.y}px)` }}>
       <Bloom r={f.r} p={f.p} kind={seed + f.i} c={f.i % 2 ? mate : main} />
-    </g>)}
+    </g></Sway>)}
     <path d={shape} fill={main.vase} />
     <g clipPath={`url(#${id})`}>
       {seed % 4 === 1 && [0, 1, 2, 3, 4, 5].map(i => <rect key={i} x={36 + i * 24} y="150" width="9" height="120" fill={main.petal} opacity=".85" />)}
@@ -100,6 +104,6 @@ function Flowers({ color, items, seed = 0, label }) {
       <path d="M128 150C118 190 150 220 122 270H210V150Z" fill="#2b0c22" opacity=".16" />
       <path d={slim ? 'M92 168V198C92 212 76 216 74 238' : 'M76 180C72 196 56 206 54 228'} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".38" />
     </g>
-    <Visitor on={n > 0 && items.every(i => i.p >= 1)} c={mate} />
+    <Guests p={all} done={n > 0 && items.every(i => i.p >= 1)} c={mate} />
   </svg>
 }

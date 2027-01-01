@@ -11,7 +11,8 @@ import List, { Attempt, Bar, doneNow, TapSwitch, today } from './List.jsx'
 import { PLANTS } from './Plants.jsx'
 import Paste from './Paste.jsx'
 import { day, Petals, Sheet } from './ui.jsx'
-import Vase from './Vase.jsx'
+import { Butterfly } from './Motion.jsx'
+import Vase, { COLORS } from './Vase.jsx'
 
 const thisYear = () => new Date().getFullYear()
 const seedOf = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 12
@@ -41,7 +42,7 @@ function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onLog, on
   useEffect(() => { if (goal.doneCount > was.current) setParty(n => n + 1); was.current = goal.doneCount }, [goal.doneCount])
   const d = daysLeft(goal.due, goal.year), only = goal.bunch ? item : goal.items[0]
   return <Sheet title={goal.title} onClose={item ? onBack : onClose} wide over={toast}>
-    <div className="stage"><Vase plant={goal.plant} color={goal.color} items={goal.items} seed={seedOf(goal.id)} label={`${goal.title}: ${status(goal)}`} />
+    <div className="stage"><Vase live plant={goal.plant} color={goal.color} items={goal.items} seed={seedOf(goal.id)} label={`${goal.title}: ${status(goal)}`} />
       <button className="round" onClick={onClose} aria-label="Close">×</button></div>
     {party > 0 && <Petals key={party} color={goal.color} />}
     <div className="body">
@@ -83,7 +84,13 @@ function Todo({ list, onOpen, ...act }) {
   })}</section>
 }
 
+// Kept per device, outside the synced goals.
+const calm = () => localStorage.getItem('posy.motion') === 'off'
+const setCalm = off => { localStorage.setItem('posy.motion', off ? 'off' : 'on'); document.documentElement.dataset.motion = off ? 'off' : 'on' }
+setCalm(calm())
+
 function Arrange({ goals, onClose }) {
+  const [still, setStill] = useState(calm)
   const [now] = useState(goals.map(g => g.id)) // keep the order still while groups change
   const [before, setBefore] = useState(null)
   const edit = (id, p) => ({ ...store.get().goals[id], ...p })
@@ -99,6 +106,7 @@ function Arrange({ goals, onClose }) {
     <ul className="arrange">{now.map(id => goals.find(g => g.id === id)).filter(Boolean).map(g => <li key={g.id}><Vase plant={g.plant} color={g.color} items={g.items} seed={seedOf(g.id)} label="" /><b>{g.title}</b>
       <GroupPick label={`Group for ${g.title}`} value={g.group ?? ''} auto={groupOf({ items: g.items })} onChange={group => store.put({ goals: [edit(g.id, { group })] })} />
       <select aria-label={`Plant for ${g.title}`} value={g.plant ?? 'flower'} onChange={e => store.put({ goals: [edit(g.id, { plant: e.target.value })] })}>{Object.entries(PLANTS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></li>)}</ul>
+    <label className="switch tapset"><input type="checkbox" checked={!still} onChange={e => { setCalm(!e.target.checked); setStill(!e.target.checked) }} /><span>Gentle movement<small>Plants sway and visitors flutter on this device.</small></span></label>
     <div className="foot"><button className="solid" onClick={onClose}>Done</button></div></div></Sheet>
 }
 
@@ -198,17 +206,18 @@ export default function App() {
     <div className={`home ${list.length ? `both on-${tab}` : ''}`}>
       {list.length > 0 && <Todo list={list} {...acts} onOpen={(g, i) => setUi({ at: 'goal', id: g.id, item: g.bunch ? i.id : null })} />}
       <div className="shelves">
+        {goals.some(g => g.p > 0) && <svg className="passer live" viewBox="-30 -30 60 60" aria-hidden="true"><Butterfly c={COLORS[goals[0].color]} /></svg>}
         {goals.length === 0 && <main>
           <section className="hello"><h2>The shelf is ready</h2><p>Each goal is a plant, from flowers to bonsai. Related items grow together. They grow as you make progress.</p>{year >= thisYear() && <button className="line" onClick={() => setUi({ at: 'paste' })}>Paste my list</button>}</section>
           {year >= thisYear() && IDEAS.map((d, i) => <button className="cell idea" key={d.title} onClick={() => fresh(d)}>
-            <Vase plant={d.plant} color={d.color} items={d.items.map((_, j) => ({ id: j, p: [.55, 1, .7][(i + j) % 3] }))} seed={[1, 2, 3][i]} label="" />
+            <Vase live plant={d.plant} color={d.color} items={d.items.map((_, j) => ({ id: j, p: [.55, 1, .7][(i + j) % 3] }))} seed={[1, 2, 3][i]} label="" />
             <span className="plate"><b>{d.title}</b><span>Start from this idea</span></span></button>)}</main>}
         {goals.length > 1 && <div className="filter" role="group" aria-label="Show a group"><button aria-pressed={!pick} onClick={() => setOnly(null)}>All</button>
           {groups.map(([n, l]) => <button key={n} aria-pressed={pick === n} onClick={() => setOnly(pick === n ? null : n)}>{n} <small>{l.length}</small></button>)}
           <button className="arr" onClick={() => setUi({ at: 'arrange' })}>Arrange</button></div>}
         {groups.filter(([n]) => !pick || n === pick).map(([n, l]) => <section key={n} className="group"><h2>{n}</h2>
-          <main>{l.map(g => <button className="cell" key={g.id} onClick={() => setUi({ at: 'goal', id: g.id })}>
-            <Vase plant={g.plant} color={g.color} items={g.items} seed={seedOf(g.id)} label="" />
+          <main>{l.map((g, k) => <button className="cell" key={g.id} style={{ '--gust': `${-k * .55}s` }} onClick={() => setUi({ at: 'goal', id: g.id })}>
+            <Vase live plant={g.plant} color={g.color} items={g.items} seed={seedOf(g.id)} label="" />
             <span className="plate"><b>{g.title}</b><span>{status(g)}</span></span></button>)}</main></section>)}
       </div>
     </div>

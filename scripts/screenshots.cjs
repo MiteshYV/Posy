@@ -42,7 +42,7 @@ const URL = 'http://localhost:4185', out = n => join(__dirname, '../docs/images'
   const phone = n => `<div class="p"><img src="${raw[n]}"></div>`
   await frame('mac.png', 1300, `<div class="m"><img src="${raw.mac}"><i style="left:19px;background:#ff5f57"></i><i style="left:40px;background:#febc2e"></i><i style="left:61px;background:#28c840"></i></div>`)
   await frame('phones.png', 1700, ['todo', 'books', 'challenge', 'soda', 'dark'].map(phone).join(''))
-  const pl = await (await b.newContext({ deviceScaleFactor: 1.5 })).newPage()
+  const pl = await (await b.newContext({ deviceScaleFactor: 1.5, reducedMotion: 'reduce' })).newPage()
   await pl.setViewportSize({ width: 1560, height: 900 }); await pl.goto(URL + '/video/plants.html'); await pl.evaluate(() => document.fonts.ready); await pl.waitForTimeout(400)
   await pl.locator('#chart').screenshot({ path: out('plants.png') })
   await b.close()

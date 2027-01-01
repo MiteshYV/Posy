@@ -53,6 +53,7 @@ Most trackers only count. Posy knows that reading a book, dropping a habit and r
 - **Challenges with a start and an end.** Press Start, log your days, and if it doesn't work out, press Give up. Posy keeps the attempt and your reason, and you begin again from zero.
 - **Room for real life.** A missed day costs one day, not the whole goal. Add a reason if you want to remember why.
 - **Plain words in, goals out.** Paste a list such as the one below, and Posy sets up each goal.
+- **Alive, gently.** Plants sway in a light breeze, and bees, ladybirds and butterflies drop by as they flower. You can switch it off.
 - **Light and dark**, following your device.
 
 ```
@@ -109,6 +110,7 @@ One React interface is wrapped with [Electron](https://www.electronjs.org) for t
 | `src/model.js` | Goals, entries, merging, dates and progress |
 | `src/kinds.js` | The ready-made goal types, and reading goals from plain words |
 | `src/Vase.jsx`, `src/Plants.jsx` | The plants and pots, all drawn in code |
+| `src/Motion.jsx`, `src/motion.css` | The breeze and the visitors |
 | `src/growth.js` | The ten phases of each plant. Open `/video/plants.html` in `npm run dev` to see them all |
 | `src/store.js`, `src/seal.js` | Saving, syncing and encryption |
 | `src/App.jsx`, `List.jsx`, `Entry.jsx`, `Form.jsx`, `Paste.jsx` | The screens |

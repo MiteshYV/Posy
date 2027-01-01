@@ -33,8 +33,8 @@ function Title({ t, at, leave = 99, lines, x = 150, y = 190, size = 112, center 
 }
 // A vase standing on the shelf. `x` is its centre, `h` its height.
 function Pot({ x, h, color, seed, ps, plant, lift = 0, squash = 0 }) {
-  return <div className="pot" style={{ left: x - h * 100 / 260, top: SHELF - h + 3 - lift, width: h * 200 / 260, height: h, transform: `scale(${1 + squash * .5},${1 - squash})`, ...(lift > 4 && { '--cast': 'transparent' }) }}>
-    <Vase plant={plant} color={color} seed={seed} items={ps.map((p, id) => ({ id, p }))} label="" /></div>
+  return <div className="pot" style={{ left: x - h * 100 / 260, top: SHELF - h + 3 - lift, width: h * 200 / 260, height: h, transform: `scale(${1 + squash * .5},${1 - squash})`, '--gust': `${-x / 450}s`, ...(lift > 4 && { '--cast': 'transparent' }) }}>
+    <Vase live plant={plant} color={color} seed={seed} items={ps.map((p, id) => ({ id, p }))} label="" /></div>
 }
 const Plate = ({ x, name, note, show = 1 }) => <div className="plate" style={{ left: x - 400, opacity: show, transform: `translateY(${(1 - show) * 24}px)` }}><b>{name}</b><span>{note}</span></div>
 
@@ -109,7 +109,10 @@ function Film({ t }) {
   </div>
 }
 const root = createRoot(document.getElementById('root'))
-window.seek = t => flushSync(() => root.render(<Film t={t} />))
+window.seek = t => {
+  flushSync(() => root.render(<Film t={t} />))
+  for (const a of document.getAnimations()) { a.pause(); a.currentTime = t * 1000 }
+}
 window.ready = document.fonts.load('100px Caprasimo').then(() => document.fonts.load('600 30px "Figtree Variable"'))
 window.seek(0)
 if (!navigator.webdriver) { const from = performance.now(); (function play() { window.seek((performance.now() - from) / 1000 % LENGTH); requestAnimationFrame(play) })() }
