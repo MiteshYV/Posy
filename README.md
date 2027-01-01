@@ -1,23 +1,112 @@
-# Posy
+<div align="center">
 
-New Year goals as flowers. A single goal is one stem; a bunch of related items is a bouquet. Flowers open as you make progress.
-One React UI, wrapped with Electron for the Mac and Capacitor for Android.
+<img src="docs/images/hero.png" alt="Posy: a shelf of vases, each holding flowers in full bloom" width="100%">
+
+<br>
+
+**Posy turns your New Year goals into flowers.**<br>
+Every goal starts as a bud and opens as you make progress. Related goals grow together as a bouquet.
+
+For Mac (Apple silicon) and Android
+
+</div>
+
+## See it bloom
+
+[![A short film showing a goal growing from a bud to a flower](docs/images/posy.gif)](docs/posy.mp4)
+
+<div align="center"><sub><a href="docs/posy.mp4">Watch it in full quality</a></sub></div>
+
+## What it looks like
+
+<img src="docs/images/mac.png" alt="Posy on a Mac, with eight goals standing on shelves and today's routines at the top">
+
+<img src="docs/images/phones.png" alt="Four phone screens: the shelf, a reading list with star ratings and covers, a year without soda at 45 percent, and the shelf in dark mode">
+
+## A goal for every kind of goal
+
+Most trackers only count. Posy knows that reading a book, dropping a habit and running a faster 5k are different things.
+
+| If your goal is… | Posy tracks it as | For example |
+| --- | --- | --- |
+| Collecting things | A list, where each entry keeps its own details | Read 24 books |
+| A regular habit | A daily, weekly or monthly rhythm on a calendar | Cycle twice a week |
+| Giving something up | Percent complete, by date, minus the days you missed | No soda for a year |
+| An unbroken run | Days in a row, with a new attempt after a missed day | 30 days of journaling |
+| Adding up | A running total | Ride 1,500 km, save 2,000 |
+| A faster time or a heavier lift | Your best result so far | 5k in under 25 minutes |
+| One big thing | Steps to tick off | Learn the piano |
+
+## Highlights
+
+- **Lists with real detail.** Give a book an author, a star rating, a review and a cover. Ten kinds of detail are built in: text, notes, stars, numbers, dates, choices, yes or no, links, checklists and photos.
+- **Bouquets.** Club related goals together, and each one becomes a flower in the same vase.
+- **Today, in one tap.** Routines that are still open sit at the top of the shelf.
+- **Room for real life.** A missed day costs one day, not the whole goal. Add a reason if you want to remember why.
+- **Plain words in, goals out.** Paste a list such as the one below, and Posy sets up each goal.
+- **Light and dark**, following your device.
+
+```
+Read 24 books
+
+Keep moving:
+Cycle twice a week
+Sub-25-minute 5k
+
+Learn the piano
+> Learn to read sheet music
+> First full song
+```
+
+A heading ending in a colon starts a bouquet, a blank line ends it, and `>` adds a step to the goal above.
+
+## Private by design
+
+There is no account, no server and no tracking. Goals are saved on your own devices.
+
+If you use both a Mac and a phone, they sync directly over your home Wi-Fi while Posy is open on both. Everything they exchange is encrypted with a pairing code that only your devices know. Changes made on both sides are merged, so progress added on your phone and on your Mac adds up.
+
+## Build it yourself
+
+You need Node 22 or later. Android builds also need JDK 21 and the Android SDK.
+
+```bash
+git clone https://github.com/MiteshYV/Posy.git
+```
+
+```bash
+cd Posy && npm install
+```
 
 | Command | What it does |
 | --- | --- |
-| `npm install` | Set up (Node 22 or later) |
-| `npm run mac:dev` | Run the Mac app |
-| `npm run mac` | Build the Apple silicon Mac zip into `release/` (run on a Mac) |
-| `npm run android` | Build the APK (needs JDK 21 and the Android SDK) |
-| `npm test` | Model, merge and encryption tests |
-| `node scripts/icons.cjs` | Redraw the app icons (needs Playwright) |
+| `npm run mac:dev` | Runs the Mac app |
+| `npm run mac` | Builds the Mac app into `release/` (run this on a Mac) |
+| `npm run android` | Builds the Android app into `android/app/build/outputs/apk/release/` |
+| `npm run dev` | Opens the interface in a browser, for quick changes |
+| `npm test` | Tests the goal logic, merging and encryption |
 
-- `src/kinds.js`: the ready-made lists (books, places, runs…) and detail types. Add a new template here.
-- `src/Paste.jsx`: adding a whole list at once; `readList` and `guess` in `src/kinds.js` turn plain words into goals.
-- `src/Form.jsx`, `src/List.jsx`, `src/Entry.jsx`: setting up a goal, the list inside it, and one entry.
-- `src/model.js`: data, merging and dates. `src/seal.js`: sync encryption. `src/store.js`: saving and the phone side of sync.
-- `electron/main.js`: Mac window, saved file (`~/Library/Application Support/Posy/goals.json`, photos beside it in `photos/`) and the sync server on port 47127.
-- `src/Vase.jsx`: the flower and vase drawings.
+To install your own Android build, sign it: create a key in `android/` and describe it in `android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Keep both private, and use the same key every time so that updates keep your goals.
 
-Keep `android/posy.jks` and `android/keystore.properties` private and backed up. Android only installs an update over the
-old app, keeping its goals, if it is signed with the same key. Raise `versionCode` in `android/app/build.gradle` for each update.
+<details>
+<summary><b>How the code is organised</b></summary>
+
+<br>
+
+One React interface is wrapped with [Electron](https://www.electronjs.org) for the Mac and [Capacitor](https://capacitorjs.com) for Android.
+
+| File | What's in it |
+| --- | --- |
+| `src/model.js` | Goals, entries, merging, dates and progress |
+| `src/kinds.js` | The ready-made goal types, and reading goals from plain words |
+| `src/Vase.jsx` | The flowers and vases, all drawn in code |
+| `src/store.js`, `src/seal.js` | Saving, syncing and encryption |
+| `src/App.jsx`, `List.jsx`, `Entry.jsx`, `Form.jsx`, `Paste.jsx` | The screens |
+| `electron/main.js` | The Mac window, saved files and the sync server |
+| `video/` | The film above, built from the app's own flowers |
+
+Goals on the Mac are in `~/Library/Application Support/Posy/`.
+
+To retake the pictures or render the film again, run `npx vite --port 4185`, then `node scripts/screenshots.cjs` or `node scripts/film.cjs`. These need Playwright, and the film also needs ffmpeg.
+
+</details>
