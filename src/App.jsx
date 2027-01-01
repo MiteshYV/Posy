@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { App as Native } from '@capacitor/app'
-import { daysLeft, fmt, itemStatus, oldAttempts, status, view, years } from './model.js'
+import { daysLeft, everPlanted, fmt, inGarden, itemStatus, oldAttempts, status, view, years } from './model.js'
 import { pretty, tidy } from './seal.js'
 import * as store from './store.js'
 import EntryForm from './Entry.jsx'
@@ -13,8 +13,15 @@ import Paste from './Paste.jsx'
 import { day, Petals, Sheet } from './ui.jsx'
 import { Butterfly } from './Motion.jsx'
 import { Room, Watering } from './Room.jsx'
+import { arrivesAt, freeSpot } from './garden.js'
+import Garden, { Arrival } from './Garden.jsx'
 import Vase, { COLORS } from './Vase.jsx'
 
+function useWide() {
+  const q = matchMedia('(min-width:861px)'), [w, set] = useState(q.matches)
+  useEffect(() => { const f = () => set(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
+  return w
+}
 const thisYear = () => new Date().getFullYear()
 const seedOf = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 12
 const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`
@@ -37,7 +44,7 @@ function Cell({ goal, k, onOpen }) {
   useEffect(() => { if (goal.p > was.current) setHop(n => n + 1); was.current = goal.p }, [goal.p])
   return <button className="cell" style={{ '--gust': `${-k * .55}s`, '--k': Math.min(k, 9) }} onClick={onOpen}>
     <span className={hop ? 'pot hop' : 'pot'} key={hop}><Vase live plant={goal.plant} color={goal.color} items={goal.items} seed={seedOf(goal.id)} label="" /></span>
-    <span className="plate"><b>{goal.title}</b><span>{status(goal)}</span></span></button>
+    <span className="plate"><b>{goal.title}</b><span>{goal.done ? 'Ready for the garden' : status(goal)}</span></span></button>
 }
 
 // Where the plant is among its ten phases, and what comes next.
@@ -47,7 +54,7 @@ function Growth({ goal }) {
     <ol>{names.map((n, k) => <li key={n} className={k === now ? 'now' : k > now ? 'later' : ''} aria-current={k === now || undefined}><Vase plant={goal.plant} color={goal.color} seed={seedOf(goal.id)} items={[{ id: 0, p: sample(k) }]} label="" /><small>{n}</small></li>)}</ol></details>
 }
 
-function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onLog, onAttempt, onEdit, onDelete }) {
+function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onLog, onAttempt, onPlant, onEdit, onDelete }) {
   const [party, setParty] = useState(0), was = useRef(goal.doneCount)
   useEffect(() => { if (goal.doneCount > was.current) setParty(n => n + 1); was.current = goal.doneCount }, [goal.doneCount])
   const logged = goal.items.reduce((n, i) => n + i.entries.filter(l => (l.status ?? 2) === 2).length, 0), had = useRef(logged), [pour, setPour] = useState(0)
@@ -63,6 +70,7 @@ function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onLog, on
       <h2>{item ? item.title : goal.title}</h2>
       {!item && <p className="meta">{goal.bunch && `${status(goal)}, `}{d > 0 ? `${plural(d, 'day')} left` : goal.due ? `was due ${day(goal.due + 'T12:00')}` : `${goal.year} has ended`}</p>}
       {!item && <Growth goal={goal} />}
+      {!item && (goal.done || goal.garden) && <div className="tend"><span><b>{goal.garden ? 'Growing in your garden' : 'Fully grown'}</b><small>{goal.garden ? 'You can still add to this goal.' : 'It can move out to the garden now.'}</small></span><button className={goal.garden ? 'line' : 'solid'} onClick={() => onPlant(goal)}>{goal.garden ? 'Back to shelf' : 'Move to garden'}</button></div>}
       {!item && goal.note && <p className="note">{goal.note}</p>}
       {only ? only.mode === 'tick' ? <div><Tick item={only} label="Done" onLog={onLog} onEntry={onEntry} /><TapSwitch item={only} /></div> : <List key={only.id} item={only} goal={goal} onLog={onLog} onAttempt={onAttempt} onOpen={l => onEntry(only, l)} />
         : <ul className="items">{goal.items.map(i => <li className="item" key={i.id}>{i.mode === 'tick' ? <Tick item={i} label={i.title} onLog={onLog} onEntry={onEntry} />
@@ -164,7 +172,9 @@ export default function App() {
   useEffect(() => { const t = setInterval(() => tick(n => n + 1), 6e4); return () => clearInterval(t) }, [])
   useEffect(() => { if (gone) { const t = setTimeout(() => setGone(null), 8000); return () => clearTimeout(t) } }, [gone])
 
-  const goals = view(state, year), goal = goals.find(g => g.id === ui.id)
+  const goals = view(state, year), outside = useMemo(() => years(state).flatMap(y => view(state, y)), [state]), garden = outside.filter(g => g.garden), ready = outside.filter(g => g.done && !g.garden)
+  const [fresh_, setFresh] = useState(null), [arrivals, setArrivals] = useState([]), wide = useWide()
+  const goal = goals.find(g => g.id === ui.id) ?? outside.find(g => g.id === ui.id)
   const item = goal?.bunch ? goal.items.find(i => i.id === ui.item) : undefined
   const host = goals.flatMap(g => g.items).find(i => i.id === ui.on), entry = host?.entries.find(l => l.id === ui.entry)
   const close = () => setUi({})
@@ -194,7 +204,7 @@ export default function App() {
     setGone({ title: rec.title, undo: { goals: [rec] } })
     close()
   }
-  const named = i => { const g = goals.find(g => g.items.some(x => x.id === i.id)); return g?.bunch ? i.title : g?.title }
+  const named = i => { const g = [...goals, ...outside].find(g => g.items.some(x => x.id === i.id)); return g?.bunch ? i.title : g?.title }
   const acts = {
     onLog: i => {
       const r = { id: store.uid(), item: i.id, n: 1, at: Date.now(), ...(i.mode === 'streak' && { try: i.active.id }) }
@@ -204,7 +214,17 @@ export default function App() {
     onEntry: (i, l) => setUi(u => ({ ...u, on: i.id, entry: l?.id ?? 'new' })),
     onAttempt: (i, what) => setUi(u => ({ ...u, on: i.id, attempt: what }))
   }
-  const list = year === thisYear() ? routines(goals) : [], groups = inGroups(goals), pick = groups.some(([n]) => n === only) ? only : null
+  const replant = (id, p) => store.put({ goals: [{ ...store.get().goals[id], ...p }] })
+  const plantOut = g => {
+    const before = everPlanted(store.get()), at = freeSpot(garden.map(p => ({ x: p.gx, y: p.gy })), seedOf(g.id) * 7)
+    replant(g.id, { garden: true, planted: g.planted ?? Date.now(), gx: at.x, gy: at.y })
+    const who = !g.planted && arrivesAt(before + 1)
+    close(); setTab('garden'); setFresh(g.id)
+    if (who) setTimeout(() => setArrivals(l => [...l, who]), 1500)
+  }
+  const bringIn = g => { replant(g.id, { garden: false }); close(); setTab('shelf') }
+  const shelf = goals.filter(g => !g.garden), view_ = tab === 'garden' ? 'garden' : wide ? 'shelf' : tab
+  const list = year === thisYear() ? routines(goals) : [], groups = inGroups(shelf), pick = groups.some(([n]) => n === only) ? only : null
   return <>
     <header>
       <div className="year"><button onClick={() => setYear(year - 1)} disabled={year <= first} aria-label="Previous year">‹</button>
@@ -214,8 +234,9 @@ export default function App() {
       <nav>{store.platform !== 'web' && <button className="line" onClick={() => setUi({ at: 'sync' })}>Sync{link && sync.state === 'error' && <i className="dot" aria-label=" needs attention" />}</button>}
         <button className="solid new" onClick={() => fresh()}>New goal</button></nav>
     </header>
-    {list.length > 0 && <div className="tabs seg" role="tablist">{[['todo', 'To do', list.filter(x => x.w < 3 && !doneNow(x.item)).length], ['shelf', 'Shelf']].map(([id, label, n]) =>
-      <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}{n > 0 && <i>{n}</i>}</button>)}</div>}
+    {(goals.length > 0 || garden.length > 0) && <div className="tabs seg" role="tablist">{[...(list.length && !wide ? [['todo', 'To do', list.filter(x => x.w < 3 && !doneNow(x.item)).length]] : []), ['shelf', 'Shelf'], ['garden', 'Garden', ready.length]].map(([id, label, n]) =>
+      <button key={id} role="tab" aria-selected={view_ === id || id === 'shelf' && view_ === 'todo' && !list.length} onClick={() => setTab(id)}>{label}{n > 0 && <i>{n}</i>}</button>)}</div>}
+    {view_ === 'garden' ? <Garden plants={garden} ready={ready} count={everPlanted(state)} fresh={fresh_} onPlant={plantOut} onMove={(id, at) => replant(id, { gx: at.x, gy: at.y })} onOpen={g => setUi({ at: 'goal', id: g.id })} /> :
     <div className={`home ${list.length ? `both on-${tab}` : ''}`}>
       {list.length > 0 && <Todo list={list} {...acts} onOpen={(g, i) => setUi({ at: 'goal', id: g.id, item: g.bunch ? i.id : null })} />}
       <div className="shelves">
@@ -225,15 +246,17 @@ export default function App() {
           {year >= thisYear() && IDEAS.map((d, i) => <button className="cell idea" key={d.title} onClick={() => fresh(d)}>
             <Vase live plant={d.plant} color={d.color} items={d.items.map((_, j) => ({ id: j, p: [.55, 1, .7][(i + j) % 3] }))} seed={[1, 2, 3][i]} label="" />
             <span className="plate"><b>{d.title}</b><span>Start from this idea</span></span></button>)}</main>}
-        {goals.length > 1 && <div className="filter" role="group" aria-label="Show a group"><button aria-pressed={!pick} onClick={() => setOnly(null)}>All</button>
+        {goals.length > 0 && !shelf.length && <p className="allout">Every plant is out in the garden.</p>}
+        {shelf.length > 1 && <div className="filter" role="group" aria-label="Show a group"><button aria-pressed={!pick} onClick={() => setOnly(null)}>All</button>
           {groups.map(([n, l]) => <button key={n} aria-pressed={pick === n} onClick={() => setOnly(pick === n ? null : n)}>{n} <small>{l.length}</small></button>)}
           <button className="arr" onClick={() => setUi({ at: 'arrange' })}>Arrange</button></div>}
         {groups.filter(([n]) => !pick || n === pick).map(([n, l], gi) => <section key={n} className="group"><h2>{n}</h2>
           <main key={pick ?? 'all'}><Room at={gi} seed={gi} count={l.length} />{l.map((g, k) => <Cell key={g.id} goal={g} k={k} onOpen={() => setUi({ at: 'goal', id: g.id })} />)}</main></section>)}
       </div>
-    </div>
+    </div>}
+    {arrivals[0] && !ui.at && <Arrival key={arrivals[0].id} who={arrivals[0]} onClose={() => setArrivals(l => l.slice(1))} />}
     {ui.at === 'goal' && goal && <Detail key={goal.id} toast={toast} goal={goal} item={item} onClose={close} onBack={() => back.current()}
-      {...acts} onItem={i => setUi({ ...ui, item: i.id })} onEdit={() => setUi({ at: 'form', id: goal.id })} onDelete={() => remove(goal)} />}
+      {...acts} onPlant={g => g.garden ? bringIn(g) : plantOut(g)} onItem={i => setUi({ ...ui, item: i.id })} onEdit={() => setUi({ at: 'form', id: goal.id })} onDelete={() => remove(goal)} />}
     {host && ui.entry && (entry || ui.entry === 'new') && <EntryForm key={ui.entry} item={host} name={named(host)} entry={entry} onClose={() => back.current()} onDelete={l => {
       store.put({ logs: [{ ...l, x: true }] })
       setGone({ title: l.title || host.noun || 'entry', undo: { logs: [l] } })

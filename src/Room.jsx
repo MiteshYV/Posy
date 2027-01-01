@@ -2,14 +2,14 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Sway, useRest } from './Motion.jsx'
 
 // ---- the sky outside follows the clock; at night, and in dark mode, it stays dim
-const SKY = {
+export const SKY = {
   dawn: { top: '#ffb8a8', low: '#ffe6c4', orb: '#fff3d6', far: '#e79aa6', near: '#c97390', cloud: '#fff1ea', light: .2 },
   day: { top: '#9fd8f2', low: '#e4f6f5', orb: '#fff3b8', far: '#9fd3b0', near: '#6fb98a', cloud: '#ffffff', light: .3 },
   dusk: { top: '#6a4a9c', low: '#ff9f87', orb: '#ffd48a', far: '#8a4a86', near: '#5d2f6b', cloud: '#f7a9b0', light: .14 },
   night: { top: '#141a47', low: '#3d3a7c', orb: '#fdf3d0', far: '#272659', near: '#1b1a45', cloud: '#4a478c', light: .05 }
 }
 const hourOf = () => { const h = new Date().getHours(); return h < 5 || h >= 20 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'dusk' }
-function useSky() {
+export function useSky() {
   const dark = matchMedia('(prefers-color-scheme: dark)'), read = () => dark.matches && ['day', 'dawn'].includes(hourOf()) ? 'dusk' : hourOf()
   const [sky, set] = useState(read)
   useEffect(() => { const f = () => set(read()), t = setInterval(f, 6e4); dark.addEventListener('change', f); return () => { clearInterval(t); dark.removeEventListener('change', f) } }, [])

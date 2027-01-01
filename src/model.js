@@ -178,6 +178,10 @@ export function view(s, year, now = Date.now()) {
   })
 }
 
+// The garden keeps plants from every year. `planted` stays set even if one goes back to the shelf.
+export const inGarden = (s, now) => years(s).flatMap(y => view(s, y, now)).filter(g => g.garden)
+export const everPlanted = s => live(s.goals).filter(g => g.planted).length
+
 export const years = s => [...new Set(live(s.goals).map(g => g.year))].sort()
 
 export function itemStatus(i) {

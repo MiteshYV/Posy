@@ -1,0 +1,40 @@
+.garden{flex:1 0 auto;padding-bottom:40px}
+.ready{padding:0 max(3vw,18px) 16px}.ready h2{font-size:22px;margin-bottom:10px}.ready h2 small{font:600 15px 'Figtree Variable'}
+.ready ul{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.ready li{flex:none;display:flex;align-items:center;gap:10px;max-width:330px;padding:8px 10px 8px 8px;border-radius:20px;background:var(--paper)}.ready li .vase{width:46px;height:58px;flex:none}.ready li b{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}
+.plot{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:#6dbb6f}.world-box{overflow:hidden;position:relative}.world{position:relative;transform-origin:0 0;overflow:hidden}
+.scene{position:absolute;inset:0;pointer-events:none}.flies{z-index:2001}
+.creature{position:absolute;overflow:visible;pointer-events:none}
+.planted{position:absolute;width:200px;height:260px;margin:-252px 0 0 -100px;transform:scale(var(--s));transform-origin:50% 252px;transition:filter .2s}
+.planted .vase{width:200px;height:260px;transition:transform .35s cubic-bezier(.2,1.6,.4,1);transform-origin:50% 97%}.planted:hover .vase{transform:scale(1.05)}
+.lean{display:block;transform-origin:50% 252px}.garden .lean{animation:breeze 6.400s ease-in-out infinite;animation-delay:var(--gust)}[data-idle] .lean,.moving .lean{animation-play-state:paused!important}.planted:hover,.planted:focus-visible{z-index:1999!important}
+.planted span{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);max-width:230px;padding:4px 14px;border-radius:12px;background:#fff7ee;color:#3a0d2b;font-weight:650;font-size:19px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 0 #2f744866;opacity:0;transition:opacity .15s;pointer-events:none}
+.planted:hover span,.planted:focus-visible span,.moving .planted span{opacity:1}.moving .planted{cursor:grab;touch-action:none}.held{cursor:grabbing!important;filter:drop-shadow(0 16px 6px #1f4a2c55)}.held .vase{transform:scale(1.1) translateY(-8px)!important}
+.new .vase{animation:sprout 1.1s cubic-bezier(.2,1.3,.4,1) .25s backwards}@keyframes sprout{from{transform:translateY(-190px) scale(.5) rotate(-12deg);opacity:0}55%{transform:translateY(0) scale(1.08,.9);opacity:1}75%{transform:scale(.96,1.06)}}
+.light{position:absolute;inset:0;z-index:2000;pointer-events:none;mix-blend-mode:multiply}.light.dawn{background:#ffe3d1}.light.dusk{background:#e0b4d0}.light.night{background:#9196d6}
+.below{padding:20px max(3vw,18px) 0;display:grid;gap:14px;max-width:1100px}.tally{display:flex;align-items:center;justify-content:space-between;gap:14px}.tally h2{font-size:26px}.below h3{font:400 20px Caprasimo,serif;margin-top:6px}
+.friends{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;text-align:center}.friends li{padding:12px 6px 10px;border-radius:18px;background:var(--paper)}.friends svg{display:block;height:74px;width:100%;margin-bottom:6px;overflow:visible}.friends b,.friends small{display:block;line-height:1.25}
+.friends .later{background:none;box-shadow:inset 0 0 0 2px var(--rule)}svg.hidden{filter:brightness(0);opacity:.16}
+.arrival{text-align:center;justify-items:center}.arrival svg{height:170px;width:230px;overflow:visible;animation:sprout .9s cubic-bezier(.2,1.3,.4,1) backwards}
+.tend{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:14px 16px;border-radius:18px;background:light-dark(#dff3df,#21402c)}.tend b,.tend small{display:block;line-height:1.3}
+/* ---- movement */
+@keyframes sail{from{transform:translateX(-120px)}to{transform:translateX(2100px)}}
+@keyframes smoke{0%{transform:translate(0,0) scale(.5);opacity:0}25%{opacity:.7}100%{transform:translate(46px,-96px) scale(1.700);opacity:0}}
+@keyframes rings{0%{transform:scale(.3);opacity:.7}100%{transform:scale(1.300);opacity:0}}
+@keyframes peck{0%,62%,72%,82%,100%{transform:rotate(0)}67%,77%{transform:rotate(28deg)}}
+@keyframes perch{0%,44%{transform:translate(0,0)}47%{transform:translate(50px,-52px)}50%,94%{transform:translate(144px,0) scaleX(1)}97%{transform:translate(80px,-52px) scaleX(-1)}100%{transform:translate(0,0)}}
+@keyframes roam{0%,20%{transform:translateX(0)}32%,52%{transform:translateX(150px)}53%{transform:translateX(150px) scaleX(-1)}56%,70%{transform:translateX(150px) scaleX(-1)}82%,99%{transform:translateX(0) scaleX(-1)}100%{transform:translateX(0)}}
+@keyframes bound{0%,20%,32%,70%,82%,100%{transform:translateY(0)}22%,26%,30%,72%,76%,80%{transform:translateY(-20px) rotate(-6deg)}24%,28%,74%,78%{transform:translateY(0) rotate(4deg)}}
+@keyframes ears{0%,88%,94%,100%{transform:rotate(0)}91%,97%{transform:rotate(-9deg)}}
+@keyframes amble{0%,6%{transform:translateX(0)}46%,52%{transform:translateX(210px)}53%{transform:translateX(210px) scaleX(-1)}94%{transform:translateX(0) scaleX(-1)}99%{transform:translateX(0) scaleX(-1)}100%{transform:translateX(0)}}
+@keyframes swim{0%{transform:translate(70px,0)}47%{transform:translate(-60px,16px)}50%{transform:translate(-60px,16px) scaleX(1)}97%{transform:translate(70px,0)}100%{transform:translate(70px,0)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(3px) rotate(1.500deg)}}
+@keyframes brush{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes graze{0%,26%,92%,100%{transform:rotate(0)}38%,80%{transform:rotate(58deg)}46%,60%,72%{transform:rotate(54deg)}53%,66%{transform:rotate(60deg)}}
+.live .sail{animation:sail 150s linear infinite;animation-delay:calc(var(--i)*-46s)}.live .smoke{opacity:0;animation:smoke 7s ease-out infinite;animation-delay:calc(var(--i)*-2.300s);transform-origin:279px 136px}
+.live .ring{animation:rings 5.400s ease-out infinite;animation-delay:calc(var(--i)*-1.800s);transform-box:fill-box;transform-origin:center}
+.garden .live .peck{animation:peck 6s ease-in-out infinite;transform-origin:0 -6px}.perch .go{animation:perch 19s ease-in-out infinite}.roam .go{animation:roam 21s linear infinite}.roam .bound{animation:bound 21s linear infinite}.live .ears{animation:ears 5s ease-in-out infinite;transform-origin:18px -46px}
+.amble .go{animation:amble 44s linear infinite}.creature .swim{animation:swim 30s ease-in-out infinite}.live .bob{animation:bob 2.800s ease-in-out infinite}.live .late{animation-delay:-1.200s}
+.live .brush{animation:brush 4.600s ease-in-out infinite;transform-origin:-22px -12px}.live .blink{animation:blink 5.200s linear infinite;transform-box:fill-box;transform-origin:center}.live .graze{animation:graze 17s ease-in-out infinite;transform-origin:30px -58px}
+@media(max-width:860px){.friends{grid-template-columns:repeat(3,1fr)}.garden{padding-bottom:calc(100px + var(--bot))}}
+.tally button{flex:none}.arrival h2{padding:0!important}

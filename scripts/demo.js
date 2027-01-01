@@ -1,4 +1,5 @@
 // A made-up year for screenshots and the video. Loaded in the browser by scripts/screenshots.cjs.
+import { freeSpot } from '../src/garden.js'
 import { readList, settings } from '../src/kinds.js'
 
 export const NOW = new Date(2027, 5, 18, 9, 41).getTime()
@@ -84,5 +85,17 @@ export function demo() {
     for (let k = 0; k < n; k++) log('30 days in a row of sketching', new Date(2027, m, d + k, 12).getTime(), { try: `try-${id}` })
   })
   for (const t of ['Journal every day', 'Cycle twice a week']) s.items[items[t]].tap = true
+  return s
+}
+
+// A garden a few good years in, for docs/images/garden.png.
+export function demoGarden(n = 21) {
+  const s = { goals: {}, items: {}, logs: {} }, kinds = ['flower', 'bonsai', 'berries', 'succulent', 'cactus', 'monstera', 'lemon', 'mushroom'], spots = []
+  for (let k = 0; k < n; k++) {
+    const id = `grown-${k}`, at = freeSpot(spots, k * 5), parts = k % 8 ? 1 : 3
+    spots.push(at)
+    s.goals[id] = { id, title: `Goal ${k + 1}`, plant: kinds[(k * 3) % 8], color: (k * 5) % 6, bunch: parts > 1, made: k, year: 2025 + k % 3, garden: true, planted: k + 1, gx: at.x, gy: at.y, due: '', note: '', t: 1 }
+    for (let j = 0; j < parts; j++) { const i = `${id}-${j}`; s.items[i] = { id: i, goal: id, title: 'Part', kind: 'tick', mode: 'tick', target: 1, unit: '', fields: [], pos: j, t: 1 }; s.logs[i] = { id: i, item: i, n: 1, at: 1, t: 1 } }
+  }
   return s
 }

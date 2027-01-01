@@ -68,7 +68,10 @@ export default function Vase({ plant = 'flower', ...props }) {
 }
 export const pair = color => [COLORS[color] ?? COLORS[0], COLORS[MATE[color] ?? 3]]
 
-function Flowers({ color, items, seed = 0, label, live }) {
+// Out of its pot: a mound of soil, with the soil line near the bottom of the picture.
+export const Mound = ({ y, rx }) => <><ellipse cx="108" cy={y + 4} rx={rx + 22} ry="9" fill="#1f4a2c" opacity=".25" /><ellipse cx="100" cy={y + 2} rx={rx + 6} ry="10" fill="#5b3025" /><ellipse cx="96" cy={y} rx={rx - 2} ry="6" fill="#7a4632" /></>
+
+function Flowers({ color, items, seed = 0, label, live, ground, guests = true }) {
   const ref = useRef()
   useRest(ref, live)
   const id = useId(), main = COLORS[color] ?? COLORS[0], mate = COLORS[MATE[color] ?? 3]
@@ -81,10 +84,10 @@ function Flowers({ color, items, seed = 0, label, live }) {
     return { ...s, x: 100 + (s.x - 100) * (.55 + .45 * k), y: neck + (s.y - neck) * k, p: it.p, i, id: it.id }
   }).sort((a, b) => spots[a.i].y - spots[b.i].y)
   const all = n ? items.reduce((a, i) => a + i.p, 0) / n : 0, foot = f => 100 + (f.x - 100) * .22
-  return <svg ref={ref} className={live ? 'vase live' : 'vase'} viewBox="0 0 200 260" role="img" aria-label={label}>
+  return <svg ref={ref} className={live ? 'vase live' : 'vase'} viewBox={ground ? `0 ${neck - 250} 200 260` : '0 0 200 260'} role="img" aria-label={label}>
     <defs><clipPath id={id}><path d={shape} /></clipPath></defs>
-    <ellipse cx="112" cy="259" rx="74" ry="5" fill="var(--cast)" />
-    <ellipse cx="100" cy={neck} rx={half} ry="5" fill="#2b0c22" opacity=".55" />
+    {ground ? <Mound y={neck} rx={slim ? 24 : 40} /> : <><ellipse cx="112" cy="259" rx="74" ry="5" fill="var(--cast)" />
+      <ellipse cx="100" cy={neck} rx={half} ry="5" fill="#2b0c22" opacity=".55" /></>}
     {flowers.map(f => {
       const at = foot(f), mx = at + (f.x - at) * .35, my = (neck + f.y) / 2
       return <Sway key={f.id} x={at} y={neck} i={f.i} a={(slim ? 1.7 : 1.3) * (1.9 - .9 * f.p)}>
@@ -96,14 +99,14 @@ function Flowers({ color, items, seed = 0, label, live }) {
     {flowers.map(f => <Sway key={f.id} x={foot(f)} y={neck} i={f.i} a={(slim ? 1.7 : 1.3) * (1.9 - .9 * f.p)}><g className="grow" style={{ transform: `translate(${f.x}px,${f.y}px)` }}>
       <Bloom r={f.r} p={f.p} kind={seed + f.i} c={f.i % 2 ? mate : main} />
     </g></Sway>)}
-    <path d={shape} fill={main.vase} />
+    {!ground && <><path d={shape} fill={main.vase} />
     <g clipPath={`url(#${id})`}>
       {seed % 4 === 1 && [0, 1, 2, 3, 4, 5].map(i => <rect key={i} x={36 + i * 24} y="150" width="9" height="120" fill={main.petal} opacity=".85" />)}
       {seed % 4 === 2 && <path d="M30 222l14-13 14 13 14-13 14 13 14-13 14 13 14-13 14 13 14-13 14 13v14H30Z" fill={main.petal} opacity=".9" />}
       {seed % 4 === 3 && [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => <circle key={i} cx={46 + i % 5 * 27 + (i > 4 ? 13 : 0)} cy={i > 4 ? 242 : 216} r="6" fill={main.petal} />)}
       <path d="M128 150C118 190 150 220 122 270H210V150Z" fill="#2b0c22" opacity=".16" />
       <path d={slim ? 'M92 168V198C92 212 76 216 74 238' : 'M76 180C72 196 56 206 54 228'} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".38" />
-    </g>
-    <Guests p={all} done={n > 0 && items.every(i => i.p >= 1)} c={mate} />
+    </g></>}
+    {guests && <Guests p={all} done={n > 0 && items.every(i => i.p >= 1)} c={mate} />}
   </svg>
 }

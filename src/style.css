@@ -131,7 +131,7 @@ dd{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;user-select:
 .paste{justify-self:start;margin:-8px 0 -8px -8px;text-align:left}
 .adder .solid{flex:1}
 .read li{padding:10px 0;border-top:1px solid var(--rule);display:grid;gap:10px}.read b,.read small{display:block}.read .group{font:400 20px Caprasimo,serif}.read .group~div{padding-left:14px}
-.tabs{display:none;margin:0 20px 16px;background:var(--wall2)}.tabs button{flex:1;min-height:44px;border-radius:22px;font-weight:650}.tabs button[aria-selected=true]{background:var(--act);color:var(--on)}
+.allout{padding:30px}.tabs{display:flex;margin:0 auto 18px max(2.2vw,20px);width:300px;max-width:calc(100% - 40px);background:var(--wall2)}.tabs button{flex:1;min-height:44px;border-radius:22px;font-weight:650}.tabs button[aria-selected=true]{background:var(--act);color:var(--on)}
 .tabs i{display:inline-block;min-width:24px;margin-left:8px;padding:0 7px;border-radius:12px;background:var(--wall);color:var(--ink);font:650 14px/24px 'Figtree Variable'}
 .home{flex:1 0 auto}.home.both{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:0 8px;align-items:start}
 .todo{padding:0 0 32px max(2.2vw,20px);display:grid;gap:22px}
@@ -165,7 +165,7 @@ dd{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;user-select:
 .growth ol{list-style:none;padding:4px 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:14px 6px;text-align:center}.growth li .vase{width:100%;padding:0 10%}.growth li small{display:block;font-size:13px;line-height:1.15;margin-top:5px}
 .growth .later .vase{opacity:.38}.growth .now{border-radius:12px;box-shadow:0 0 0 3px var(--act);padding-bottom:4px}.growth .now small{color:var(--ink);font-weight:650}
 @media(max-width:860px){
-  .tabs{display:flex}.home.both{display:block}.home.on-todo .shelves,.home.on-shelf>.todo{display:none}
+  .tabs{margin:0 20px 16px;width:auto;max-width:none}.home.both{display:block}.home.on-todo .shelves,.home.on-shelf>.todo{display:none}
   .home>.todo{padding:0 20px calc(100px + var(--bot))}
 }
 @media(max-width:600px){

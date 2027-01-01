@@ -107,7 +107,7 @@ export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
     if (used.some(r => r.mode === 'avoid' && r.from && r.from > (f.due || `${goal?.year ?? year}-12-31`))) return setErr('The start date is after the end date.')
     const id = goal?.id ?? store.uid(), kept = new Set(used.map(r => r.id)), old = store.get().items
     store.put({
-      goals: [{ id, ...f, plant, title: f.title.trim(), note: f.note.trim(), group: f.group.trim(), year: goal?.year ?? year, made: goal?.made ?? Date.now() }],
+      goals: [{ ...store.get().goals[goal?.id], id, ...f, plant, title: f.title.trim(), note: f.note.trim(), group: f.group.trim(), year: goal?.year ?? year, made: goal?.made ?? Date.now() }],
       items: [
         ...used.map((r, pos) => ({ id: r.id ?? store.uid(), goal: id, pos, title: f.bunch ? r.title.trim() : '', ...settings(r) })),
         ...(goal?.id ? goal.items.filter(i => !kept.has(i.id)).map(i => ({ ...old[i.id], x: true })) : [])

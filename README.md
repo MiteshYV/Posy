@@ -29,6 +29,12 @@ Pick what each goal grows into. The plant always shows how far you are, from a s
 
 <img src="docs/images/plants.png" alt="A chart of eight plants, each in ten phases of growth: flowers, bonsai, berry bush, succulents, cactus, monstera, fruit tree and toadstools">
 
+## A garden for what you finish
+
+Move fully grown plants out to the garden, where they stay year after year. The garden fills with life as you go: a robin comes for the first plant, and a new animal arrives at every fifth.
+
+<img src="docs/images/garden.png" alt="A garden with a pink cottage, a pond and twenty-one finished plants, visited by a robin, a rabbit, a hedgehog, ducks and a fox">
+
 ## A goal for every kind of goal
 
 Most trackers only count. Posy knows that reading a book, dropping a habit and running a faster 5k are different things.
@@ -111,6 +117,7 @@ One React interface is wrapped with [Electron](https://www.electronjs.org) for t
 | `src/model.js` | Goals, entries, merging, dates and progress |
 | `src/kinds.js` | The ready-made goal types, and reading goals from plain words |
 | `src/Vase.jsx`, `src/Plants.jsx` | The plants and pots, all drawn in code |
+| `src/Garden.jsx`, `src/Animals.jsx`, `src/garden.js` | The garden, its animals, and when each one arrives |
 | `src/Room.jsx` | The walls, windows, shelves and props |
 | `src/Motion.jsx`, `src/motion.css` | The breeze, the visitors and other movement |
 | `src/growth.js` | The ten phases of each plant. Open `/video/plants.html` in `npm run dev` to see them all |

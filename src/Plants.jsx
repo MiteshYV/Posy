@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react'
 import { part, share } from './growth.js'
 import { Guests, Sway, useRest } from './Motion.jsx'
-import { Bloom, pair } from './Vase.jsx'
+import { Bloom, Mound, pair } from './Vase.jsx'
 
 export const PLANTS = { flower: 'Flowers', bonsai: 'Bonsai', berries: 'Berry bush', succulent: 'Succulents', cactus: 'Cactus', monstera: 'Monstera', lemon: 'Fruit tree', mushroom: 'Toadstools' }
 
@@ -121,16 +121,18 @@ const POTS = {
   bowl: { y: 204, rx: 62, d: 'M34 206H166C166 240 146 260 118 260H82C54 260 34 240 34 206Z', rim: 'M32 200H168Q172 200 172 204V209Q172 213 168 213H32Q28 213 28 209V204Q28 200 32 200Z' },
   tray: { y: 218, rx: 66, d: 'M30 220H170L163 246Q161 253 153 253H47Q39 253 37 246ZM50 250H68V260H50ZM132 250H150V260H132Z', rim: 'M26 214H174Q177 214 177 217V224Q177 227 174 227H26Q23 227 23 224V217Q23 214 26 214Z' }
 }
-export function Plant({ plant, color, items, seed = 0, label, live }) {
+export function Plant({ plant, color, items, seed = 0, label, live, ground, guests = true }) {
   const ref = useRef()
   useRest(ref, live)
   const id = useId(), [main, mate] = pair(color), [Body, base, max, kind] = DRAW[plant], pot = POTS[kind], low = kind === 'tray' ? 236 : 234
   const all = items.length ? items.reduce((n, i) => n + i.p, 0) / items.length : 0
-  return <svg ref={ref} className={live ? 'vase live' : 'vase'} viewBox="0 0 200 260" role="img" aria-label={label}>
+  return <svg ref={ref} className={live ? 'vase live' : 'vase'} viewBox={ground ? `0 ${pot.y - 250} 200 260` : '0 0 200 260'} role="img" aria-label={label}>
     <defs><clipPath id={id}><path d={pot.d} /></clipPath></defs>
+    {ground ? <Mound y={pot.y} rx={pot.rx} /> : <>
     <ellipse cx="112" cy="259" rx="78" ry="5" fill="var(--cast)" />
-    <ellipse cx="100" cy={pot.y} rx={pot.rx + 4} ry="7" fill="#4a231c" /><ellipse cx="96" cy={pot.y - 2} rx={pot.rx - 6} ry="5" fill={kind === 'pot' ? '#6b382b' : GREEN} />
+    <ellipse cx="100" cy={pot.y} rx={pot.rx + 4} ry="7" fill="#4a231c" /><ellipse cx="96" cy={pot.y - 2} rx={pot.rx - 6} ry="5" fill={kind === 'pot' ? '#6b382b' : GREEN} /></>}
     <Body ps={share(items, base, max)} all={all} y={pot.y} c={main} />
+    {!ground && <>
     <path d={pot.d} fill={main.vase} />
     <g clipPath={`url(#${id})`}>
       {seed % 4 === 1 && [0, 1, 2, 3, 4, 5, 6].map(i => <rect key={i} x={28 + i * 24} y="180" width="9" height="90" fill={main.petal} opacity=".85" />)}
@@ -139,7 +141,7 @@ export function Plant({ plant, color, items, seed = 0, label, live }) {
       <path d={kind === 'pot' ? 'M126 180C120 210 128 236 116 270H210V180Z' : 'M142 190C144 220 136 240 118 270H210V190Z'} fill="#2b0c22" opacity=".16" />
       <path d={kind === 'pot' ? 'M70 206L75 240' : kind === 'bowl' ? 'M46 222C50 236 58 244 66 248' : 'M44 234L47 242'} stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".38" fill="none" />
     </g>
-    <path d={pot.rim} fill={main.vase} /><path d={pot.rim} fill="#2b0c22" opacity=".1" />
-    <Guests plant={plant} p={all} done={items.length > 0 && items.every(i => i.p >= 1)} c={mate} />
+    <path d={pot.rim} fill={main.vase} /><path d={pot.rim} fill="#2b0c22" opacity=".1" /></>}
+    {guests && <Guests plant={plant} p={all} done={items.length > 0 && items.every(i => i.p >= 1)} c={mate} />}
   </svg>
 }

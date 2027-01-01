@@ -30,7 +30,7 @@
 .live .twinkle{animation:twinkle 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.71s)}
 .live .beam{animation:beam 12s ease-in-out infinite}.live .mote{animation:mote 9s linear infinite;animation-delay:calc(var(--i)*-1.6s)}
 .live .breath{animation:breath 3.8s ease-in-out infinite;transform-origin:100px 260px}.live .tail{animation:tail 7s ease-in-out infinite;transform-origin:152px 246px}
-.live .steam{animation:steam 3.4s ease-out infinite;animation-delay:calc(var(--i)*-.85s)}.live .flame{animation:flame .9s ease-in-out infinite;transform-origin:100px 232px}.live .glow{animation:twinkle 2.7s ease-in-out infinite}
+.live .steam{animation:steam 3.4s ease-out infinite;animation-delay:calc(var(--i)*-.85s)}.live .flame{animation:flame .9s ease-in-out infinite;transform-origin:100px 232px}@keyframes glow{0%,100%{opacity:.3}50%{opacity:.18}}.live .glow{animation:glow 2.7s ease-in-out infinite}
 /* ---- answers to what you do */
 @keyframes rise{from{transform:translateY(26px) scale(.94);opacity:0}}
 @keyframes happy{0%,100%{transform:none}18%{transform:scale(1.07,.9)}42%{transform:scale(.95,1.09) rotate(-2deg)}64%{transform:scale(1.03,.98) rotate(1.500deg)}}

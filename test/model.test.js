@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { empty, merge, view, pace, daysLeft, status, have, missing, isEmpty, amount, readAmount, itemStatus, oldAttempts } from '../src/model.js'
+import { inGarden, everPlanted, empty, merge, view, pace, daysLeft, status, have, missing, isEmpty, amount, readAmount, itemStatus, oldAttempts } from '../src/model.js'
 import { guess, readList, describe, groupOf, inGroups, oneTap } from '../src/kinds.js'
 import { part, PHASES, phaseOf, sample, share, STEPS, suggestPlant } from '../src/growth.js'
+import { arrived, arrivesAt, depth, freeSpot, MILESTONES, POND, settle, upcoming, WORLD } from '../src/garden.js'
 import { seal, open, newCode, tidy, pretty } from '../src/seal.js'
 
 const base = () => ({
@@ -191,4 +192,21 @@ test('a plant is finished only when its goal is, whatever the number of items', 
   }
   assert.deepEqual(share([{ p: 1 }, { p: 0 }], 2, 9), [1, 0])
   assert.equal(part(.5, 0, 1), .5); assert.equal(suggestPlant([{ kind: 'food' }]), 'lemon')
+})
+
+test('a new animal arrives at 5 plants and every 5 after', () => {
+  for (const n of [5, 10, 15, 20, 25, 30]) assert.ok(arrivesAt(n), String(n))
+  assert.equal(arrivesAt(5).id, 'rabbit'); assert.equal(arrived(7).length, 3); assert.equal(upcoming(7).at, 8); assert.equal(upcoming(99), undefined)
+  assert.ok(MILESTONES.every((m, i) => !i || m.at > MILESTONES[i - 1].at))
+})
+test('plants get their own room, on the grass and out of the pond', () => {
+  const spots = []
+  for (let i = 0; i < 40; i++) { const p = freeSpot(spots, i * 7); assert.deepEqual(settle(p.x, p.y), p); spots.push(p) }
+  const gap = Math.min(...spots.slice(0, 15).flatMap((a, i) => spots.slice(0, i).map(b => Math.hypot(a.x - b.x, (a.y - b.y) * 1.5))))
+  assert.ok(gap > 70, `closest ${gap}`)
+  const p = settle(POND.x, POND.y + 5); assert.ok(p.y > POND.y + POND.ry); assert.deepEqual(settle(-50, 5000), { x: 70, y: WORLD.bottom }); assert.ok(depth(WORLD.top) < depth(WORLD.bottom))
+})
+test('the garden spans years, and bringing a plant in keeps the count', () => {
+  const s = base(); s.goals.g = { ...s.goals.g, garden: true, planted: 5 }; s.goals.h = { ...s.goals.g, id: 'h', year: 2026 }
+  assert.equal(inGarden(s).length, 2); s.goals.h.garden = false; assert.equal(inGarden(s).length, 1); assert.equal(everPlanted(s), 2)
 })
