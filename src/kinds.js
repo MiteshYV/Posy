@@ -5,7 +5,7 @@
 //       latest = newest reading, on its way from `start` to `target`
 //       all   = every entry on the list finished
 //       rhythm = `times` a `per` (day, week, month); full bloom once `enough` % of the periods are met
-//       streak = `target` days in a row; a missed day starts a new attempt
+//       streak = `target` days in a row, in attempts the person starts and gives up
 //       avoid  = runs on the calendar by itself; entries are the missed days
 //       best   = best result so far against `target`; `lower` when smaller is better
 const f = (id, type, name, options) => ({ id, type, name, ...(options && { options }) })
@@ -66,6 +66,24 @@ export const PER = { day: 'day', week: 'week', month: 'month' }
 export const isQuick = i => i.mode === 'streak' || i.mode === 'rhythm' && ['habit', 'sessions', 'distance', 'custom'].includes(i.kind)
 export const isAmount = i => ['sum', 'latest', 'best'].includes(i.mode)
 
+// One tap finishes it. Off unless chosen, except for plain checklists.
+export const oneTap = i => i.tap ?? i.mode === 'all'
+export const canTap = i => !isAmount(i) && i.mode !== 'avoid'
+
+// Shelf groups. A goal goes where most of its items belong until the person moves it.
+export const GROUPS = ['Fitness', 'Food', 'Habits', 'Learning', 'Creative', 'Adventures', 'Fun', 'People', 'Money', 'Milestones']
+const GROUP_OF = { distance: 'Fitness', sessions: 'Fitness', record: 'Fitness', measure: 'Fitness', hard75: 'Fitness', challenge: 'Habits', habit: 'Habits', avoid: 'Habits', food: 'Food', books: 'Learning', articles: 'Learning', learn: 'Learning', videos: 'Creative', places: 'Adventures', films: 'Fun', games: 'Fun', people: 'People', savings: 'Money' }
+export const groupOf = g => {
+  if (g.group) return g.group
+  const votes = g.items.map(i => GROUP_OF[i.kind] ?? 'Milestones')
+  return votes.sort((a, b) => votes.filter(v => v === b).length - votes.filter(v => v === a).length)[0] ?? 'Milestones'
+}
+export const inGroups = goals => {
+  const m = new Map(), rank = n => GROUPS.includes(n) ? GROUPS.indexOf(n) : -1 // the person's own groups come first
+  for (const g of goals) m.set(groupOf(g), [...m.get(groupOf(g)) ?? [], g])
+  return [...m].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+}
+
 // Reads a goal written in plain words: "Read 24 books", "Cycle twice a week", "No soda".
 // Returns a kind plus the settings the words give away, or null when nothing fits.
 const number = s => Number(s.replace(/,/g, ''))
@@ -110,6 +128,7 @@ export const settings = r => ({
   ...(r.mode === 'rhythm' && { times: Math.max(1, Math.round(Number(r.times)) || 1), per: r.per, ...(Number(r.min) > 0 && r.fields.some(d => d.id === 'amount') && { min: Number(r.min) }) }),
   ...((r.mode === 'rhythm' || r.mode === 'avoid') && { enough: Math.min(100, Math.max(1, Number(r.enough) || 80)) }),
   ...((r.mode === 'rhythm' || r.mode === 'avoid') && r.from && { from: r.from }),
+  ...(canTap(r) && r.tap !== undefined && { tap: !!r.tap }),
   ...(r.mode === 'best' && { lower: !!r.lower }),
   ...((r.mode === 'latest' || r.mode === 'best') && r.start !== undefined && r.start !== '' && { start: Number(r.start) })
 })

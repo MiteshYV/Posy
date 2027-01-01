@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { App as Native } from '@capacitor/app'
-import { daysLeft, fmt, itemStatus, status, view, years } from './model.js'
+import { daysLeft, fmt, itemStatus, oldAttempts, status, view, years } from './model.js'
 import { pretty, tidy } from './seal.js'
 import * as store from './store.js'
 import EntryForm from './Entry.jsx'
-import Form from './Form.jsx'
-import { isQuick } from './kinds.js'
-import List, { Bar, logToday, today } from './List.jsx'
+import Form, { GroupPick } from './Form.jsx'
+import { groupOf, inGroups, isQuick, oneTap } from './kinds.js'
+import List, { Attempt, Bar, doneNow, TapSwitch, today } from './List.jsx'
 import Paste from './Paste.jsx'
 import { day, Petals, Sheet } from './ui.jsx'
 import Vase from './Vase.jsx'
@@ -21,12 +21,13 @@ const IDEAS = [
   { title: 'See new places', bunch: false, color: 4, items: [{ kind: 'places', target: 5 }] }
 ]
 
-function Tick({ item, label }) {
+function Tick({ item, label, onLog, onEntry }) {
+  const done = item.entries[0]
   return <label className="tick"><input type="checkbox" checked={item.done}
-    onChange={() => store.put({ logs: item.done ? item.entries.map(l => ({ ...l, x: true })) : [{ id: store.uid(), item: item.id, n: 1, at: Date.now() }] })} /><span>{label}</span></label>
+    onChange={() => !oneTap(item) ? onEntry(item, done ?? null) : item.done ? store.put({ logs: item.entries.map(l => ({ ...l, x: true })) }) : onLog(item)} /><span>{label}</span></label>
 }
 
-function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onEdit, onDelete }) {
+function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onLog, onAttempt, onEdit, onDelete }) {
   const [party, setParty] = useState(0), was = useRef(goal.doneCount)
   useEffect(() => { if (goal.doneCount > was.current) setParty(n => n + 1); was.current = goal.doneCount }, [goal.doneCount])
   const d = daysLeft(goal.due, goal.year), only = goal.bunch ? item : goal.items[0]
@@ -39,28 +40,46 @@ function Detail({ goal, toast, item, onClose, onBack, onItem, onEntry, onEdit, o
       <h2>{item ? item.title : goal.title}</h2>
       {!item && <p className="meta">{goal.bunch && `${status(goal)}, `}{d > 0 ? `${plural(d, 'day')} left` : goal.due ? `was due ${day(goal.due + 'T12:00')}` : `${goal.year} has ended`}</p>}
       {!item && goal.note && <p className="note">{goal.note}</p>}
-      {only ? only.mode === 'tick' ? <Tick item={only} label="Done" /> : <List key={only.id} item={only} goal={goal} onOpen={l => onEntry(only, l)} />
-        : <ul className="items">{goal.items.map(i => <li className="item" key={i.id}>{i.mode === 'tick' ? <Tick item={i} label={i.title} />
+      {only ? only.mode === 'tick' ? <div><Tick item={only} label="Done" onLog={onLog} onEntry={onEntry} /><TapSwitch item={only} /></div> : <List key={only.id} item={only} goal={goal} onLog={onLog} onAttempt={onAttempt} onOpen={l => onEntry(only, l)} />
+        : <ul className="items">{goal.items.map(i => <li className="item" key={i.id}>{i.mode === 'tick' ? <Tick item={i} label={i.title} onLog={onLog} onEntry={onEntry} />
           : <div className="sub"><button onClick={() => onItem(i)}><span className="row"><b>{i.title}</b><span className="num">{itemStatus(i)}</span></span><Bar item={i} color={goal.color} /></button>
-            <button className="plus" onClick={() => isQuick(i) && !(i.mode === 'streak' && today(i).length) ? logToday(i) : onEntry(i, i.mode === 'streak' ? today(i)[0] : null)} aria-label={`Add to ${i.title}`}>+</button></div>}</li>)}</ul>}
+            <Act item={i} title={i.title} onLog={onLog} onEntry={onEntry} onAttempt={onAttempt} /></div>}</li>)}</ul>}
       {!item && <div className="foot"><button className="line" onClick={onEdit}>Edit goal</button><button className="text" onClick={onDelete}>Delete goal</button></div>}
     </div>
   </Sheet>
 }
 
-// Routines still open this period, one tap each. Daily ones stay visible once done.
-function Today({ goals, onLog, onOpen, onEntry }) {
-  const due = goals.flatMap(goal => goal.items.filter(i => i.cells && i.mode !== 'avoid').map(item => ({ goal, item })))
-    .map(x => ({ ...x, daily: x.item.mode === 'streak' || x.item.per === 'day' }))
-    .filter(({ item, daily }) => daily ? !(item.mode === 'streak' && item.done) : item.value < item.times)
-  if (!due.length) return null
-  const order = x => x.daily ? 0 : x.item.per === 'week' ? 1 : 2
-  due.sort((a, b) => order(a) - order(b))
-  return <section className="today"><h2>Today</h2><div>{due.map(({ goal, item, daily }) => {
-    const title = goal.bunch ? item.title : goal.title, done = daily && (item.mode === 'streak' ? today(item).length > 0 : item.value >= item.times)
-    return <button key={item.id} className={done ? 'done' : ''} onClick={() => done ? onOpen(goal, item) : isQuick(item) ? onLog(item, title) : onEntry(goal, item)}>
-      <i aria-hidden="true" /><span><b>{title}</b><small>{itemStatus(item)}</small></span></button>
-  })}</div></section>
+// The one button that moves an item on: a circle when one tap is enough, otherwise a word for what opens.
+function Act({ item, title, onLog, onEntry, onAttempt }) {
+  const done = doneNow(item), streak = item.mode === 'streak'
+  if (streak && !item.active && !item.done) return <button className="act" onClick={() => onAttempt(item, 'start')} aria-label={`Start ${title}`}>Start</button>
+  if (done) return <span className="ring done" role="img" aria-label="Done" />
+  const tap = oneTap(item) && (item.mode === 'rhythm' || streak && !item.active.gap)
+  return tap ? <button className="ring" onClick={() => onLog(item, title)} aria-label={`Complete ${title}`} />
+    : <button className="act" onClick={() => onEntry(item, null)} aria-label={`Add to ${title}`}>{isQuick(item) ? 'Log' : 'Add'}</button>
+}
+
+const WHEN = ['Today', 'This week', 'This month', 'Ready to start']
+const when = i => i.mode === 'streak' ? i.done ? -1 : i.active ? 0 : 3 : i.mode === 'rhythm' ? { day: 0, week: 1, month: 2 }[i.per] : -1
+const routines = goals => goals.flatMap(goal => goal.items.map(item => ({ goal, item, w: when(item) }))).filter(x => x.w >= 0)
+function Todo({ list, onOpen, ...act }) {
+  return <section className="todo" aria-label="To do">{WHEN.map((name, w) => {
+    const mine = list.filter(x => x.w === w).sort((a, b) => doneNow(a.item) - doneNow(b.item)), left = mine.filter(x => !doneNow(x.item)).length
+    return mine.length > 0 && <div key={name}><h2>{name}<small>{w === 3 ? '' : left ? `${left} left` : 'All done'}</small></h2><ul>{mine.map(({ goal, item }) => {
+      const title = goal.bunch ? item.title : goal.title
+      return <li key={item.id} className={doneNow(item) ? 'done' : ''}><button onClick={() => onOpen(goal, item)}><b>{title}</b><small>{itemStatus(item)}{goal.bunch ? ` · ${goal.title}` : ''}</small></button>
+        <Act item={item} title={title} {...act} onEntry={i => act.onEntry(i, null, goal)} /></li>
+    })}</ul></div>
+  })}</section>
+}
+
+function Arrange({ goals, onClose }) {
+  const [now] = useState(goals.map(g => g.id)) // keep the order still while groups change
+  return <Sheet title="Arrange groups" onClose={onClose} wide><div className="body entry"><button className="round" onClick={onClose} aria-label="Close">×</button>
+    <h2>Arrange groups</h2><p>Choose where each goal stands. Pick “New group…” to make your own.</p>
+    <ul className="arrange">{now.map(id => goals.find(g => g.id === id)).filter(Boolean).map(g => <li key={g.id}><b>{g.title}</b>
+      <GroupPick label={`Group for ${g.title}`} value={g.group ?? ''} auto={groupOf({ items: g.items })} onChange={group => store.put({ goals: [{ ...store.get().goals[g.id], group }] })} /></li>)}</ul>
+    <div className="foot"><button className="solid" onClick={onClose}>Done</button></div></div></Sheet>
 }
 
 function MacLink() {
@@ -97,29 +116,31 @@ export default function App() {
   const [year, setYear] = useState(thisYear)
   const [ui, setUi] = useState({}) // { at: 'goal'|'form'|'sync', id, draft, item, entry }; entry is an id or 'new'
   const [gone, setGone] = useState(null)
+  const [tab, setTab] = useState('todo'), [only, setOnly] = useState(null)
   const [, tick] = useState(0)
   useEffect(() => store.subscribe(setStore), [])
+  useEffect(() => { const logs = oldAttempts(state); if (logs.length) store.put({ logs }) }, [state])
   useEffect(() => { const t = setInterval(() => tick(n => n + 1), 6e4); return () => clearInterval(t) }, [])
   useEffect(() => { if (gone) { const t = setTimeout(() => setGone(null), 8000); return () => clearTimeout(t) } }, [gone])
 
   const goals = view(state, year), goal = goals.find(g => g.id === ui.id)
   const item = goal?.bunch ? goal.items.find(i => i.id === ui.item) : undefined
-  const host = goal?.items.find(i => i.id === ui.on), entry = host?.entries.find(l => l.id === ui.entry)
+  const host = goals.flatMap(g => g.items).find(i => i.id === ui.on), entry = host?.entries.find(l => l.id === ui.entry)
   const close = () => setUi({})
   const fresh = draft => setUi({ at: 'form', draft })
 
   const back = useRef()
-  back.current = () => ui.entry ? setUi({ ...ui, entry: null }) : ui.item ? setUi({ ...ui, item: null }) : ui.at ? setUi(ui.at === 'form' && ui.id ? { at: 'goal', id: ui.id } : {}) : Native.minimizeApp()
+  back.current = () => ui.attempt ? setUi({ ...ui, attempt: null }) : ui.entry ? setUi({ ...ui, entry: null }) : ui.item ? setUi({ ...ui, item: null }) : ui.at ? setUi(ui.at === 'form' && ui.id ? { at: 'goal', id: ui.id } : {}) : Native.minimizeApp()
   useEffect(() => {
     if (store.platform !== 'android') return
     const h = Native.addListener('backButton', () => back.current())
     return () => { h.then(l => l.remove()) }
   }, [])
   useEffect(() => {
-    const k = e => { if ((e.metaKey || e.ctrlKey) && e.key === 'n' && !ui.at) { e.preventDefault(); fresh() } }
+    const k = e => { if ((e.metaKey || e.ctrlKey) && e.key === 'n' && !ui.at && !ui.entry && !ui.attempt) { e.preventDefault(); fresh() } }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [ui.at])
+  }, [ui.at, ui.entry, ui.attempt])
 
   const span = [...years(state), thisYear(), thisYear() + 1]
   const first = Math.min(...span), last = Math.max(...span)
@@ -132,6 +153,17 @@ export default function App() {
     setGone({ title: rec.title, undo: { goals: [rec] } })
     close()
   }
+  const named = i => { const g = goals.find(g => g.items.some(x => x.id === i.id)); return g?.bunch ? i.title : g?.title }
+  const acts = {
+    onLog: i => {
+      const r = { id: store.uid(), item: i.id, n: 1, at: Date.now(), ...(i.mode === 'streak' && { try: i.active.id }) }
+      store.put({ logs: [r] })
+      setGone({ text: `Logged “${named(i)}”`, undo: { logs: [{ ...r, x: true }] } })
+    },
+    onEntry: (i, l) => setUi(u => ({ ...u, on: i.id, entry: l?.id ?? 'new' })),
+    onAttempt: (i, what) => setUi(u => ({ ...u, on: i.id, attempt: what }))
+  }
+  const list = year === thisYear() ? routines(goals) : [], groups = inGroups(goals), pick = groups.some(([n]) => n === only) ? only : null
   return <>
     <header>
       <div className="year"><button onClick={() => setYear(year - 1)} disabled={year <= first} aria-label="Previous year">‹</button>
@@ -141,26 +173,34 @@ export default function App() {
       <nav>{store.platform !== 'web' && <button className="line" onClick={() => setUi({ at: 'sync' })}>Sync{link && sync.state === 'error' && <i className="dot" aria-label=" needs attention" />}</button>}
         <button className="solid new" onClick={() => fresh()}>New goal</button></nav>
     </header>
-    {year === thisYear() && <Today goals={goals} onOpen={(g, i) => setUi({ at: 'goal', id: g.id, item: g.bunch ? i.id : null })}
-      onEntry={(g, i) => setUi({ at: 'goal', id: g.id, item: g.bunch ? i.id : null, on: i.id, entry: 'new' })}
-      onLog={(i, title) => { const id = logToday(i); setGone({ text: `Logged “${title}”`, undo: { logs: [{ id, item: i.id, n: 1, at: Date.now(), x: true }] } }) }} />}
-    <main>
-      {goals.map(g => <button className="cell" key={g.id} onClick={() => setUi({ at: 'goal', id: g.id })}>
-        <Vase color={g.color} items={g.items} seed={seedOf(g.id)} label="" />
-        <span className="plate"><b>{g.title}</b><span>{status(g)}</span></span></button>)}
-      {goals.length === 0 && <>
-        <section className="hello"><h2>The shelf is ready</h2><p>Each goal is a flower, and a bunch of related items makes a bouquet. They open as you make progress.</p>{year >= thisYear() && <button className="line" onClick={() => setUi({ at: 'paste' })}>Paste my list</button>}</section>
-        {year >= thisYear() && IDEAS.map((d, i) => <button className="cell idea" key={d.title} onClick={() => fresh(d)}>
-          <Vase color={d.color} items={d.items.map((_, j) => ({ id: j, p: [.55, 1, .7][(i + j) % 3] }))} seed={[1, 2, 3][i]} label="" />
-          <span className="plate"><b>{d.title}</b><span>Start from this idea</span></span></button>)}</>}
-    </main>
+    {list.length > 0 && <div className="tabs seg" role="tablist">{[['todo', 'To do', list.filter(x => x.w < 3 && !doneNow(x.item)).length], ['shelf', 'Shelf']].map(([id, label, n]) =>
+      <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}{n > 0 && <i>{n}</i>}</button>)}</div>}
+    <div className={`home ${list.length ? `both on-${tab}` : ''}`}>
+      {list.length > 0 && <Todo list={list} {...acts} onOpen={(g, i) => setUi({ at: 'goal', id: g.id, item: g.bunch ? i.id : null })} />}
+      <div className="shelves">
+        {goals.length === 0 && <main>
+          <section className="hello"><h2>The shelf is ready</h2><p>Each goal is a flower, and a bunch of related items makes a bouquet. They open as you make progress.</p>{year >= thisYear() && <button className="line" onClick={() => setUi({ at: 'paste' })}>Paste my list</button>}</section>
+          {year >= thisYear() && IDEAS.map((d, i) => <button className="cell idea" key={d.title} onClick={() => fresh(d)}>
+            <Vase color={d.color} items={d.items.map((_, j) => ({ id: j, p: [.55, 1, .7][(i + j) % 3] }))} seed={[1, 2, 3][i]} label="" />
+            <span className="plate"><b>{d.title}</b><span>Start from this idea</span></span></button>)}</main>}
+        {goals.length > 1 && <div className="filter" role="group" aria-label="Show a group"><button aria-pressed={!pick} onClick={() => setOnly(null)}>All</button>
+          {groups.map(([n, l]) => <button key={n} aria-pressed={pick === n} onClick={() => setOnly(pick === n ? null : n)}>{n} <small>{l.length}</small></button>)}
+          <button className="arr" onClick={() => setUi({ at: 'arrange' })}>Arrange</button></div>}
+        {groups.filter(([n]) => !pick || n === pick).map(([n, l]) => <section key={n} className="group"><h2>{n}</h2>
+          <main>{l.map(g => <button className="cell" key={g.id} onClick={() => setUi({ at: 'goal', id: g.id })}>
+            <Vase color={g.color} items={g.items} seed={seedOf(g.id)} label="" />
+            <span className="plate"><b>{g.title}</b><span>{status(g)}</span></span></button>)}</main></section>)}
+      </div>
+    </div>
     {ui.at === 'goal' && goal && <Detail key={goal.id} toast={toast} goal={goal} item={item} onClose={close} onBack={() => back.current()}
-      onItem={i => setUi({ ...ui, item: i.id })} onEntry={(i, l) => setUi({ ...ui, on: i.id, entry: l?.id ?? 'new' })} onEdit={() => setUi({ at: 'form', id: goal.id })} onDelete={() => remove(goal)} />}
-    {host && ui.entry && (entry || ui.entry === 'new') && <EntryForm key={ui.entry} item={host} entry={entry} onClose={() => back.current()} onDelete={l => {
+      {...acts} onItem={i => setUi({ ...ui, item: i.id })} onEdit={() => setUi({ at: 'form', id: goal.id })} onDelete={() => remove(goal)} />}
+    {host && ui.entry && (entry || ui.entry === 'new') && <EntryForm key={ui.entry} item={host} name={named(host)} entry={entry} onClose={() => back.current()} onDelete={l => {
       store.put({ logs: [{ ...l, x: true }] })
       setGone({ title: l.title || host.noun || 'entry', undo: { logs: [l] } })
       back.current()
     }} />}
+    {host && ui.attempt && <Attempt item={host} name={named(host)} what={ui.attempt} onClose={() => back.current()} onDone={(logs, text, undo) => { store.put({ logs }); setGone({ text, undo: { logs: undo } }); back.current() }} />}
+    {ui.at === 'arrange' && <Arrange goals={goals} onClose={close} />}
     {ui.at === 'form' && <Form onPaste={() => setUi({ at: 'paste' })} seed={ui.id ? seedOf(ui.id) : 2} goal={ui.id ? goal : ui.draft} year={year} onClose={() => back.current()} onSaved={id => setUi(ui.id ? { at: 'goal', id } : {})} />}
     {ui.at === 'paste' && <Paste year={year} onClose={close} onAdded={(n, undo) => { close(); setGone({ text: `Added ${plural(n, 'goal')}`, undo }) }} />}
     {ui.at === 'sync' && <Sheet title="Sync" onClose={close}><div className="body"><button className="round" onClick={close} aria-label="Close">×</button>

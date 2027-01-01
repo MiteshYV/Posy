@@ -19,9 +19,9 @@ For Mac (Apple silicon) and Android
 
 ## What it looks like
 
-<img src="docs/images/mac.png" alt="Posy on a Mac, with eight goals standing on shelves and today's routines at the top">
+<img src="docs/images/mac.png" alt="Posy on a Mac, with today's to-do list on the left and goals standing on grouped shelves on the right">
 
-<img src="docs/images/phones.png" alt="Four phone screens: the shelf, a reading list with star ratings and covers, a year without soda at 45 percent, and the shelf in dark mode">
+<img src="docs/images/phones.png" alt="Five phone screens: today's to-do list, a reading list with star ratings and covers, a 30-day challenge with its past attempts, a year without soda at 45 percent, and the shelf in dark mode">
 
 ## A goal for every kind of goal
 
@@ -32,7 +32,7 @@ Most trackers only count. Posy knows that reading a book, dropping a habit and r
 | Collecting things | A list, where each entry keeps its own details | Read 24 books |
 | A regular habit | A daily, weekly or monthly rhythm on a calendar | Cycle twice a week |
 | Giving something up | Percent complete, by date, minus the days you missed | No soda for a year |
-| An unbroken run | Days in a row, with a new attempt after a missed day | 30 days of journaling |
+| An unbroken run | A challenge you start and give up yourself, with every attempt kept | 30 days of sketching, 75 Hard |
 | Adding up | A running total | Ride 1,500 km, save 2,000 |
 | A faster time or a heavier lift | Your best result so far | 5k in under 25 minutes |
 | One big thing | Steps to tick off | Learn the piano |
@@ -41,7 +41,10 @@ Most trackers only count. Posy knows that reading a book, dropping a habit and r
 
 - **Lists with real detail.** Give a book an author, a star rating, a review and a cover. Ten kinds of detail are built in: text, notes, stars, numbers, dates, choices, yes or no, links, checklists and photos.
 - **Bouquets.** Club related goals together, and each one becomes a flower in the same vase.
-- **Today, in one tap.** Routines that are still open sit at the top of the shelf.
+- **A clear to-do list.** What's open today, this week and this month, in one place.
+- **Shelves in groups.** Goals sort themselves into Fitness, Learning, Food and more. Move them around or name your own groups.
+- **One tap, if you want it.** Choose which goals finish with a single tap. The rest ask first, so nothing gets ticked off by accident.
+- **Challenges with a start and an end.** Press Start, log your days, and if it doesn't work out, press Give up. Posy keeps the attempt and your reason, and you begin again from zero.
 - **Room for real life.** A missed day costs one day, not the whole goal. Add a reason if you want to remember why.
 - **Plain words in, goals out.** Paste a list such as the one below, and Posy sets up each goal.
 - **Light and dark**, following your device.

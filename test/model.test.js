@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { empty, merge, view, pace, daysLeft, status, have, missing, isEmpty, amount, readAmount, itemStatus } from '../src/model.js'
-import { guess, readList, describe } from '../src/kinds.js'
+import { empty, merge, view, pace, daysLeft, status, have, missing, isEmpty, amount, readAmount, itemStatus, oldAttempts } from '../src/model.js'
+import { guess, readList, describe, groupOf, inGroups, oneTap } from '../src/kinds.js'
 import { seal, open, newCode, tidy, pretty } from '../src/seal.js'
 
 const base = () => ({
@@ -107,11 +107,39 @@ test('an entry under the minimum does not count', () => {
   assert.equal(routine({ mode: 'rhythm', times: 1, per: 'day', min: 12000 }, [at(0, 2)], at(0, 2), { 0: { f: { amount: '5000' } } }).value, 0)
   assert.equal(routine({ mode: 'rhythm', times: 1, per: 'day', min: 12000 }, [at(0, 2)], at(0, 2), { 0: { f: { amount: '13000' } } }).value, 1)
 })
-test('a missed day ends the attempt; today is still open', () => {
-  const i = routine({ mode: 'streak', target: 75 }, [at(0, 1), at(0, 2), at(0, 5), at(0, 6), at(0, 7)], at(0, 8))
-  assert.equal(i.value, 3); assert.equal(i.attempts, 2); assert.equal(i.best, 3)
-  assert.equal(routine({ mode: 'streak', target: 75 }, [at(0, 1)], at(0, 3)).value, 0)
-  assert.equal(routine({ mode: 'streak', target: 3 }, [at(2, 27), at(2, 28), at(2, 29)], at(5, 1)).done, true) // across a clock change
+const days = (...d) => d.map(x => at(0, x))
+const tries = (starts, entries, now) => routine({ mode: 'streak', target: 75 }, [...starts.map(a => a.at), ...entries], now, Object.fromEntries(starts.map((a, k) => [k, { attempt: true, n: 0, ...a }])))
+test('a challenge only starts when told to, and a missed day waits for a decision', () => {
+  assert.equal(itemStatus(tries([], [], at(0, 9))), 'Not started')
+  const i = tries([{ at: at(0, 1) }], days(1, 2, 3, 5, 6), at(0, 7))
+  assert.equal(i.value, 3); assert.equal(i.active.no, 1); assert.equal(new Date(i.active.gap).getDate(), 4)
+  assert.equal(tries([{ at: at(0, 1) }], days(1, 2, 3, 4, 5, 6), at(0, 7)).active.gap, null)
+})
+test('giving up keeps the attempt and goes back to zero', () => {
+  const i = tries([{ at: at(0, 1), end: at(0, 4), why: 'Ill' }], days(1, 2, 3), at(0, 5))
+  assert.equal(i.value, 0); assert.equal(i.active, undefined); assert.equal(i.attempts[0].value, 3); assert.equal(itemStatus(i), 'Ready for attempt 2')
+  const again = routine({ mode: 'streak', target: 75 }, [at(0, 1), at(0, 4), at(0, 1), at(0, 4), at(0, 4)], at(0, 4), { 0: { attempt: true, end: at(0, 4) + 1 }, 1: { attempt: true, at: at(0, 4) + 2 }, 3: { try: '0' }, 4: { try: '1' } })
+  assert.equal(again.value, 1); assert.equal(again.attempts[0].value, 1) // same day, two attempts, not mixed up
+})
+test('a finished challenge stays finished, across a clock change', () => {
+  const i = routine({ mode: 'streak', target: 3 }, [at(2, 27), at(2, 27), at(2, 28), at(2, 29)], at(5, 1), { 0: { attempt: true } })
+  assert.equal(i.done, true)
+})
+test('runs from older versions become attempts', () => {
+  const s = base(); s.items.i.mode = 'streak'
+  for (const d of [1, 2, 5, 6, 7]) s.logs['d' + d] = log('d' + d, 1, at(0, d))
+  const made = oldAttempts(s, at(0, 8))
+  assert.equal(made.length, 2); assert.ok(made[0].end); assert.equal(made[1].end, undefined)
+  made.forEach(l => { s.logs[l.id] = { ...l, t: 1 } }); s.items.i.target = 75
+  assert.equal(view(s, 2027, at(0, 8))[0].items[0].value, 3); assert.equal(oldAttempts(s, at(0, 8)).length, 0)
+})
+test('groups: automatic, chosen, and ordered', () => {
+  const g = (kinds, group) => ({ group, items: kinds.map(kind => ({ kind })) })
+  assert.equal(groupOf(g(['tick', 'distance', 'record'])), 'Fitness'); assert.equal(groupOf(g(['books'], 'Evenings')), 'Evenings')
+  assert.deepEqual(inGroups([g(['books']), g(['distance']), g(['books'], 'Evenings')]).map(([n]) => n), ['Evenings', 'Fitness', 'Learning'])
+})
+test('one tap is a choice', () => {
+  assert.equal(oneTap({ mode: 'rhythm' }), false); assert.equal(oneTap({ mode: 'rhythm', tap: true }), true); assert.equal(oneTap({ mode: 'all' }), true)
 })
 test('avoiding runs on the calendar and a missed day costs only itself', () => {
   const i = routine({ mode: 'avoid' }, [at(0, 3), at(0, 3), at(0, 6)], at(0, 10), { 2: { status: 0 } })

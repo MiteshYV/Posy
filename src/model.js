@@ -83,7 +83,35 @@ const tally = (entries, per, by = () => 1) => {
   return m
 }
 
-function routine(i, entries, goal, now) {
+// An attempt runs from its start until the person gives up. Its value is the days done without a gap;
+// a missed day stops the count but never ends the attempt.
+function attempt(a, no, done, today) {
+  const from = startOf('day', a.at).getTime(), to = a.end ?? Infinity
+  const mine = done.filter(l => l.try ? l.try === a.id : l.at >= from && l.at <= to), days = new Set(mine.map(l => startOf('day', l.at).getTime()))
+  let d = from, value = 0
+  while (days.has(d)) { value++; d = next('day', new Date(d)).getTime() }
+  return { ...a, no, value, mine, today: days.has(today), logged: days.size, gap: !a.end && d < today ? d : null }
+}
+// Up to 1.3, attempts were worked out from the days alone. Writes those down as real attempts, once.
+// Ids come from the data, so two devices doing this at the same time agree.
+export function oldAttempts(s, now = Date.now()) {
+  const logs = [], today = startOf('day', now).getTime()
+  for (const i of live(s.items)) {
+    if (i.mode !== 'streak') continue
+    const all = Object.values(s.logs).filter(l => l.item === i.id)
+    if (all.some(l => l.attempt)) continue
+    const days = [...new Set(all.filter(l => !l.x).map(l => startOf('day', l.at).getTime()))].sort((a, b) => a - b), runs = []
+    for (const d of days) runs.length && next('day', new Date(runs.at(-1).last)).getTime() === d ? runs.at(-1).last = d : runs.push({ from: d, last: d })
+    for (const { from, last } of runs) {
+      const after = next('day', new Date(last))
+      logs.push({ id: `${i.id}-try-${from}`, item: i.id, attempt: true, n: 0, at: from, ...(after.getTime() < today && { end: after.getTime() - 1 }) })
+    }
+  }
+  return logs
+}
+
+function routine(i, all, goal, now) {
+  const entries = all.filter(l => !l.attempt)
   const done = entries.filter(finished), today = startOf('day', now).getTime()
   const share = cells => Math.max(1, Math.ceil(cells.length * (i.enough ?? 80) / 100))
   if (i.mode === 'rhythm') {
@@ -109,16 +137,9 @@ function routine(i, entries, goal, now) {
     const p = cells.length ? kept / cells.length : 0
     return { entries, cells, run, best, value: kept, kept, slips, over, left: cells.length - kept - slips, percent: Math.floor(p * 100), p: over && kept >= share(cells) ? 1 : p }
   }
-  // Each unbroken run of days is one attempt.
-  const cells = calendar('day', goal, done.map(l => l.at)).map(t => ({ t, s: days.get(t) ? 'met' : t > today ? 'next' : t === today ? 'now' : 'miss' }))
-  let run = 0, best = 0, attempts = 0, last = 0
-  for (const t of [...days.keys()].sort((a, b) => a - b)) {
-    if (last && next('day', new Date(last)).getTime() === t) run++
-    else { run = 1; attempts++ }
-    best = Math.max(best, run); last = t
-  }
-  const value = last && next('day', new Date(last)).getTime() >= today ? run : 0
-  return { entries, cells, run: value, value, best, attempts, p: best >= i.target ? 1 : value / i.target }
+  const attempts = all.filter(l => l.attempt).sort((a, b) => a.at - b.at).map((a, k) => attempt(a, k + 1, done, today))
+  const active = attempts.findLast(a => !a.end), best = Math.max(0, ...attempts.map(a => a.value)), value = active?.value ?? 0
+  return { entries, attempts, active, value, best, p: best >= i.target ? 1 : value / i.target }
 }
 
 function measure(i, all, goal, now) {
@@ -129,6 +150,7 @@ function measure(i, all, goal, now) {
     return { entries: all, value, p: hit ? 1 : value === undefined || from === i.target ? 0 : Math.min(.99, Math.max(0, (value - from) / (i.target - from))) }
   }
   // A tick item only owns its bare tick, so a list switched to "tick" keeps its entries safe.
+  all = all.filter(l => !l.attempt)
   const entries = i.mode === 'tick' ? all.filter(l => !l.title && !l.f) : all
   const done = entries.filter(finished)
   const total = round(Math.max(0, done.reduce((n, l) => n + l.n, 0)))
@@ -162,7 +184,7 @@ export function itemStatus(i) {
   if (i.mode === 'tick') return i.done ? 'Done' : 'Not done yet'
   if (i.mode === 'rhythm') return i.per === 'day' && i.times === 1 ? (i.value >= 1 ? 'Done today' : 'Not yet today') : `${fmt(i.value)} of ${i.times} ${i.per === 'day' ? 'today' : `this ${i.per}`}`
   if (i.mode === 'avoid') return `${i.percent}% complete`
-  if (i.mode === 'streak') return i.done ? `${i.target} days done` : i.value ? `Day ${i.value} of ${i.target}` : 'Ready to start'
+  if (i.mode === 'streak') return i.done ? `${i.target} days done` : i.active ? `${i.value} of ${i.target} days` : i.attempts.length ? `Ready for attempt ${i.attempts.length + 1}` : 'Not started'
   if (i.mode === 'best') return i.value === undefined ? `Aim: ${i.lower ? 'under' : 'over'} ${amount(i.target, i.unit)}` : `Best ${amount(i.value, i.unit)}, aim ${amount(i.target, i.unit)}`
   if (i.mode === 'latest') return `${fmt(i.value)} ${i.unit}, aiming for ${fmt(i.target)}`.replace(' ,', ',')
   if (i.mode === 'all') return i.target ? `${i.value} of ${i.target} done` : `Add the first ${i.noun || 'entry'}`

@@ -17,6 +17,8 @@ Learn the piano
 > First full song
 > Play for friends
 
+30 days in a row of sketching
+
 Cook 30 new recipes
 
 Calm mind:
@@ -29,7 +31,7 @@ See 6 new places
 Home:
 Paint the study
 Plant a herb garden`
-const COLORS = [2, 0, 4, 5, 1, 3, 0, 5]
+const COLORS = [2, 0, 4, 5, 2, 1, 3, 0, 5]
 const BOOKS = [
   ['Middlemarch', 'George Eliot', 5, '#7a2e3a', 5, 12], ['The Moonstone', 'Wilkie Collins', 4, '#1f5c63', 4, 30], ['Dracula', 'Bram Stoker', 4, '#2b2440', 4, 9],
   ['Jane Eyre', 'Charlotte Brontë', 5, '#a8571d', 3, 24], ['Kim', 'Rudyard Kipling', 3, '#3d6b35', 3, 2], ['Persuasion', 'Jane Austen', 5, '#35508f', 2, 14],
@@ -75,5 +77,11 @@ export function demo() {
   for (let k = 0; k < 21; k++) log('Cook 30 new recipes', day(k * 8).getTime(), { title: `Recipe ${k + 1}`, status: 2 })
   ;['Lisbon', 'Kyoto', 'Oslo', 'Petra', 'Quito', 'Hanoi'].forEach((title, k) => log('See 6 new places', at(k, 9), { title, status: 2, f: { rating: 5 } }))
   log('Paint the study', at(2, 3)); log('Screen-free Sundays', at(2, 3))
+  // Two attempts given up, a third one going well
+  ;[['a', 1, 1, 9, 'Busy week at work'], ['b', 3, 2, 17, 'Forgot on a trip'], ['c', 4, 31, 18]].forEach(([id, m, d, n, why]) => {
+    log('30 days in a row of sketching', at(m, d), { id: `try-${id}`, attempt: true, n: 0, ...(why && { end: new Date(2027, m, d + n, 20).getTime(), why }) })
+    for (let k = 0; k < n; k++) log('30 days in a row of sketching', new Date(2027, m, d + k, 12).getTime(), { try: `try-${id}` })
+  })
+  for (const t of ['Journal every day', 'Cycle twice a week']) s.items[items[t]].tap = true
   return s
 }

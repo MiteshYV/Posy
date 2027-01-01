@@ -60,8 +60,8 @@ function Field({ f, value, set }) {
   </fieldset>
 }
 
-export default function EntryForm({ item, entry, onClose, onDelete }) {
-  const amount = isAmount(item), avoid = item.mode === 'avoid', quick = isQuick(item), words = item.words ?? WORDS, clock = item.unit === 'min'
+export default function EntryForm({ item, name, entry, onClose, onDelete }) {
+  const amount = isAmount(item), avoid = item.mode === 'avoid', quick = isQuick(item), tick = item.mode === 'tick', streak = item.mode === 'streak', words = item.words ?? WORDS, clock = item.unit === 'min'
   const [e, setE] = useState(() => ({
     title: entry?.title ?? '', status: entry ? entry.status ?? 2 : item.mode === 'all' ? 0 : 2,
     n: entry ? clock && amount ? show(entry.n, 'min') : String(entry.n) : amount ? '' : '1', at: isoDay(entry?.at ?? Date.now()), to: '', f: entry?.f ?? {}
@@ -69,13 +69,16 @@ export default function EntryForm({ item, entry, onClose, onDelete }) {
   const [err, setErr] = useState(''), [touched, setTouched] = useState(false), first = useRef()
   useEffect(() => { if (!entry) first.current?.focus() }, [])
   const up = p => setE(o => ({ ...o, ...p })), setF = (id, v) => setE(o => { const f = { ...o.f }; if (v === undefined) delete f[id]; else f[id] = v; return { ...o, f } })
-  const noun = avoid ? 'missed day' : item.noun || 'entry', first0 = item.cells?.[0]?.t
-  const named = !amount && !avoid && !quick
+  const noun = tick ? item.title || 'goal' : avoid ? 'missed day' : item.noun || 'entry', first0 = item.cells?.[0]?.t
+  const named = !amount && !avoid && !quick && !tick
   const save = ev => {
     ev.preventDefault()
     const n = amount ? readAmount(e.n) : Number(e.n)
     if (amount && (!Number.isFinite(n) || (item.mode === 'sum' && !n))) return setErr(clock ? 'Enter a time like 49:30.' : 'Enter a number.')
     if (named && !e.title.trim() && !entry) return setErr('Give it a name.')
+    if (e.status === 2 && isoDay(Date.now()) < e.at) return setErr('That day hasn’t happened yet.')
+    if (streak && item.active && e.at < isoDay(item.active.at)) return setErr(`This attempt started on ${day(item.active.at)}.`)
+    if (streak && !entry && item.entries.some(l => l.try === item.active?.id && isoDay(l.at) === e.at)) return setErr('That day is already logged.')
     if (avoid) {
       const from = fromIso(e.at || isoDay(Date.now())), to = e.to ? fromIso(e.to) : from
       if (to < from) return setErr('The last day is before the first day.')
@@ -99,27 +102,29 @@ export default function EntryForm({ item, entry, onClose, onDelete }) {
     // Finishing something that was waiting dates it today, unless a date was chosen.
     const finishing = !avoid && e.status === 2 && entry && (entry.status ?? 2) !== 2 && !touched
     const at = finishing || !e.at ? Date.now() : entry && isoDay(entry.at) === e.at ? entry.at : e.at === isoDay(Date.now()) ? Date.now() : fromIso(e.at)
-    store.put({ photos, logs: [{ id: entry?.id ?? store.uid(), item: item.id, at, n: amount ? n : Number(e.n) || 1, title: e.title.trim(), status: amount ? 2 : e.status, f }] })
+    if (tick) { store.put({ logs: [{ id: entry?.id ?? store.uid(), item: item.id, at, n: 1 }] }); return onClose() }
+    store.put({ photos, logs: [{ ...(streak && { try: entry ? entry.try : item.active?.id }), id: entry?.id ?? store.uid(), item: item.id, at, n: amount ? n : Number(e.n) || 1, title: e.title.trim(), status: amount ? 2 : e.status, f }] })
     onClose()
   }
   return <Sheet title={entry ? `Edit ${noun}` : avoid ? 'Add missed days' : `Add ${noun}`} onClose={onClose} wide sticky>
     <form className="body entry" onSubmit={save} noValidate>
       <button type="button" className="round" onClick={onClose} aria-label="Close without saving">×</button>
-      <h2>{entry ? entry.title || `Edit ${noun}` : avoid ? 'Add missed days' : `Add ${noun}`}</h2>
+      <h2>{tick ? entry ? 'Done' : 'Mark as done?' : entry ? entry.title || `Edit ${noun}` : avoid ? 'Add missed days' : quick ? name : `Add ${noun}`}</h2>
+      {tick && <p>{name}</p>}
       {amount && <label className="field">{clock ? 'Time (minutes:seconds)' : item.unit ? `Amount (${item.unit})` : 'Amount'}<input ref={first} {...(clock ? { type: 'text', placeholder: '49:30' } : { type: 'number', step: 'any', inputMode: 'decimal' })} value={e.n} onChange={x => up({ n: x.target.value })} /></label>}
       {avoid && <div className="target"><label className="field">{entry ? 'Day' : 'Missed on'}<input type="date" max={isoDay(Date.now())} value={e.at} onChange={x => up({ at: x.target.value })} /></label>
         {!entry && <label className="field">Until (optional)<input type="date" min={e.at} max={isoDay(Date.now())} value={e.to} onChange={x => up({ to: x.target.value })} /></label>}</div>}
-      <label className="field">{named ? 'Name' : avoid ? 'Reason (optional)' : 'Title (optional)'}<input ref={amount ? null : first} value={e.title} onChange={x => up({ title: x.target.value })} /></label>
+      {!tick && !(quick && !entry?.title) && <label className="field">{named ? 'Name' : avoid ? 'Reason (optional)' : 'Title (optional)'}<input ref={amount ? null : first} value={e.title} onChange={x => up({ title: x.target.value })} /></label>}
       {avoid && <div className="seg" role="radiogroup" aria-label="Does it count?">{[[2, 'Missed'], [0, 'Allowed exception']].map(([i, w]) =>
         <label key={i}><input type="radio" name="status" checked={e.status === i} onChange={() => up({ status: i })} />{w}</label>)}</div>}
-      {!amount && !avoid && !quick && <div className="seg" role="radiogroup" aria-label="Status">{words.map((w, i) =>
+      {!amount && !avoid && !quick && !tick && <div className="seg" role="radiogroup" aria-label="Status">{words.map((w, i) =>
         <label key={i}><input type="radio" name="status" checked={e.status === i} onChange={() => up({ status: i })} />{w}</label>)}</div>}
       {e.status === 2 && !avoid && <label className="field">Date<input type="date" value={touched || !entry || (entry.status ?? 2) === 2 ? e.at : isoDay(Date.now())} onChange={x => { setTouched(true); up({ at: x.target.value }) }} /></label>}
       {item.fields.filter(f => !(avoid && f.name === 'What happened' && !e.f[f.id])).map(f => <Field key={f.id} f={f} value={e.f[f.id]} set={v => setF(f.id, v)} />)}
-      {!amount && entry && entry.n !== 1 && <label className="field">Counts as<input type="number" step="any" min="0" value={e.n} onChange={x => up({ n: x.target.value })} /><small>This was added as {fmt(entry.n)} at once.</small></label>}
+      {!amount && !tick && entry && entry.n !== 1 && <label className="field">Counts as<input type="number" step="any" min="0" value={e.n} onChange={x => up({ n: x.target.value })} /><small>This was added as {fmt(entry.n)} at once.</small></label>}
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="foot"><button className="solid">Save</button><button type="button" className="text" onClick={onClose}>Cancel</button>
-        {entry && <button type="button" className="text last" onClick={() => onDelete(entry)}>Delete</button>}</div>
+      <div className="foot"><button className="solid">{entry ? 'Save' : tick ? 'Mark as done' : quick ? 'Log it' : 'Save'}</button><button type="button" className="text" onClick={onClose}>Cancel</button>
+        {entry && <button type="button" className="text last" onClick={() => onDelete(entry)}>{tick ? 'Not done after all' : 'Delete'}</button>}</div>
     </form>
   </Sheet>
 }

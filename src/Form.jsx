@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { guess, KINDS, MODES, PER, settings, setup, TYPES } from './kinds.js'
+import { canTap, groupOf, GROUPS, guess, KINDS, MODES, oneTap, PER, settings, setup, TYPES } from './kinds.js'
 import * as store from './store.js'
 import Vase, { COLORS } from './Vase.jsx'
 import { isoDay, Sheet } from './ui.jsx'
@@ -13,6 +13,15 @@ const toRow = i => {
   if (['tick', 'all', 'rhythm', 'avoid'].includes(i.mode)) delete given.target
   if (i.mode === 'avoid' && i.cells?.length) given.from = isoDay(i.cells[0].t)
   return { ...row(given), key: i.id ?? store.uid(), title: i.title ?? '', picked: true }
+}
+
+// Picks one of the groups in use, or names a new one. Empty means "let Posy decide".
+export function GroupPick({ value, auto, onChange, label = 'Group on the shelf' }) {
+  const [typing, setTyping] = useState(false)
+  const own = [...new Set(Object.values(store.get().goals).filter(g => !g.x && g.group).map(g => g.group))], names = [...new Set([...own, ...(value ? [value] : []), ...GROUPS])]
+  if (typing) return <input autoFocus value={value} maxLength="30" placeholder="Name the group" aria-label={`New ${label[0].toLowerCase()}${label.slice(1)}`} onChange={e => onChange(e.target.value)} onBlur={() => { onChange(value.trim()); setTyping(false) }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+  return <select value={value || ''} aria-label={label} onChange={e => { if (e.target.value === '+') { onChange(''); setTyping(true) } else onChange(e.target.value) }}>
+    <option value="">{auto} (automatic)</option>{names.map(n => <option key={n}>{n}</option>)}<option value="+">New group…</option></select>
 }
 
 function Fields({ row, up }) {
@@ -34,10 +43,12 @@ function Fields({ row, up }) {
 function Track({ row: r, up, name = '', ends }) {
   const num = (k, label, more) => <label className="field">{label}<input type="number" step="any" inputMode="decimal" value={r[k]} onChange={e => up({ [k]: e.target.value, picked: true })} aria-label={label + name} {...more} /></label>
   const mode = e => { const m = e.target.value; up({ mode: m, picked: true, ...(m === 'avoid' && !r.from && { from: isoDay(Date.now()) }), ...(m === 'streak' && !(r.target > 1) && { target: '30' }) }) }
+  const tap = canTap(r) && <label className="switch tapset"><input type="checkbox" checked={oneTap(r)} onChange={e => up({ tap: e.target.checked })} /><span>Complete with one tap<small>Off: you confirm each time before it counts.</small></span></label>
   const unit = <label className="field">Unit<input value={r.unit} onChange={e => up({ unit: e.target.value })} placeholder="books, km, ₹" aria-label={`Unit${name}`} /></label>
   return <>
     <label className="field">What is it?<select value={r.kind} onChange={e => up({ ...row({ kind: e.target.value }), picked: true })} aria-label={`What is it${name}`}>
       {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></label>
+    {r.mode === 'tick' && tap}
     {r.mode !== 'tick' && <>
       <label className="field">How progress is measured<select value={r.mode} onChange={mode} aria-label={`How progress is measured${name}`}>{Object.entries(MODES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
       {r.mode === 'rhythm' && <div className="target">{num('times', 'How many times', { min: 1, step: 1 })}
@@ -49,6 +60,7 @@ function Track({ row: r, up, name = '', ends }) {
       {['count', 'sum', 'latest', 'best'].includes(r.mode) && <div className="target">
         {r.mode === 'latest' && num('start', 'Starting at')}{num('target', r.unit === 'min' ? 'Target (minutes)' : 'Target')}{unit}</div>}
       {r.mode === 'best' && <><label className="switch"><input type="checkbox" checked={!!r.lower} onChange={e => up({ lower: e.target.checked })} />Lower is better</label>{num('start', r.unit === 'min' ? 'Best so far, in minutes (optional)' : 'Best so far (optional)')}</>}
+      {tap}
       <details><summary>Customise what each entry records</summary>
         <Fields row={r} up={up} />
         {(r.mode === 'rhythm' || r.mode === 'avoid') && <>{num('enough', r.mode === 'avoid' ? 'Counts as achieved at the end if you kept (% of days)' : 'Full bloom at (% of the year)', { min: 1, max: 100 })}<small>Below 100 leaves room for sick days and bad weeks.</small></>}
@@ -60,7 +72,7 @@ function Track({ row: r, up, name = '', ends }) {
 }
 
 export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
-  const [f, set] = useState(() => ({ title: goal?.title ?? '', bunch: goal?.bunch ?? false, color: goal?.color ?? Math.floor(Math.random() * COLORS.length), due: goal?.due ?? '', note: goal?.note ?? '' }))
+  const [f, set] = useState(() => ({ title: goal?.title ?? '', bunch: goal?.bunch ?? false, color: goal?.color ?? Math.floor(Math.random() * COLORS.length), group: goal?.group ?? '', due: goal?.due ?? '', note: goal?.note ?? '' }))
   const [rows, setRows] = useState(() => goal?.items?.length ? goal.items.map(toRow) : [blank('tick')])
   const [err, setErr] = useState(''), last = useRef(), grew = useRef(false)
   useEffect(() => { if (grew.current) { last.current?.focus(); grew.current = false } }, [rows.length])
@@ -92,7 +104,7 @@ export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
     if (used.some(r => r.mode === 'avoid' && r.from && r.from > (f.due || `${goal?.year ?? year}-12-31`))) return setErr('The start date is after the end date.')
     const id = goal?.id ?? store.uid(), kept = new Set(used.map(r => r.id)), old = store.get().items
     store.put({
-      goals: [{ id, ...f, title: f.title.trim(), note: f.note.trim(), year: goal?.year ?? year, made: goal?.made ?? Date.now() }],
+      goals: [{ id, ...f, title: f.title.trim(), note: f.note.trim(), group: f.group.trim(), year: goal?.year ?? year, made: goal?.made ?? Date.now() }],
       items: [
         ...used.map((r, pos) => ({ id: r.id ?? store.uid(), goal: id, pos, title: f.bunch ? r.title.trim() : '', ...settings(r) })),
         ...(goal?.id ? goal.items.filter(i => !kept.has(i.id)).map(i => ({ ...old[i.id], x: true })) : [])
@@ -121,6 +133,7 @@ export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
             <button type="button" className="text x" onClick={() => setRows(rows.length > 1 ? rows.filter(o => o !== r) : [blank('tick')])} aria-label={`Remove item ${i + 1}`}>×</button></div>
             <Track row={r} up={p => edit(r.key, p)} name={` for item ${i + 1}`} /></div>)}
           <button type="button" className="line" onClick={more}>Add another</button></fieldset>}
+      <label className="field">Group on the shelf<GroupPick value={f.group} auto={groupOf({ items: f.bunch ? rows.filter(r => r.title.trim()) : rows.slice(0, 1) })} onChange={group => up({ group })} /></label>
       <fieldset><legend>Flower</legend><div className="swatches">{COLORS.map((c, i) =>
         <label key={c.name} title={c.name}><input type="radio" name="color" checked={f.color === i} onChange={() => up({ color: i })} aria-label={c.name} /><i style={{ background: c.petal, '--eye': c.eye }} /></label>)}</div></fieldset>
       {!(rows[0].mode === 'avoid' && !f.bunch) && finish('Finish by (optional)')}
