@@ -4,6 +4,7 @@ import { suggestPlant } from './growth.js'
 import { PLANTS } from './Plants.jsx'
 import * as store from './store.js'
 import Vase, { COLORS } from './Vase.jsx'
+import { Room } from './Room.jsx'
 import { isoDay, Sheet } from './ui.jsx'
 
 const text = v => v === undefined || v === null ? '' : String(v)
@@ -118,7 +119,7 @@ export default function Form({ goal, year, seed, onClose, onSaved, onPaste }) {
   const used = f.bunch ? rows.filter(r => r.title.trim()) : rows.slice(0, 1), plant = f.plant || suggestPlant(used)
   const preview = (f.bunch ? rows : rows.slice(0, 1)).map(r => ({ id: r.key, p: .8 }))
   return <Sheet title={goal?.id ? 'Edit goal' : 'New goal'} onClose={onClose} wide sticky>
-    <div className="stage"><Vase plant={plant} color={f.color} items={preview} seed={seed} label="Preview" />
+    <div className="stage"><Room rows={1} count={1} seed={0} /><Vase live plant={plant} color={f.color} items={preview} seed={seed} label="Preview" />
       <button className="round" onClick={onClose} aria-label="Close">×</button></div>
     <form className="body" onSubmit={save} noValidate>
       <h2>{goal?.id ? 'Edit goal' : `New goal for ${year}`}</h2>

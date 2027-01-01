@@ -87,13 +87,13 @@ function Flowers({ color, items, seed = 0, label, live }) {
     <ellipse cx="100" cy={neck} rx={half} ry="5" fill="#2b0c22" opacity=".55" />
     {flowers.map(f => {
       const at = foot(f), mx = at + (f.x - at) * .35, my = (neck + f.y) / 2
-      return <Sway key={f.id} x={at} y={neck} i={f.i} a={slim ? 1.7 : 1.3}>
+      return <Sway key={f.id} x={at} y={neck} i={f.i} a={(slim ? 1.7 : 1.3) * (1.9 - .9 * f.p)}>
         <path className="stem" style={{ d: `path("M${at} ${neck + 4}Q${mx} ${my} ${f.x} ${f.y}")` }} fill="none" stroke="#2f7d3f" strokeWidth={slim ? 5 : 4} strokeLinecap="round" />
         {(n < 6 || f.i % 2 === 0) && <path className="grow" fill={f.i % 2 ? '#3f9a4f' : '#256b36'} d="M0 0C6-16 24-20 36-14C30 0 14 8 0 0Z"
           style={{ transform: `translate(${mx}px,${my + 14}px) scale(${(f.i % 2 ? -1 : 1) * part(f.p, .1, .9) * .95},${part(f.p, .1, .9) * .95})` }} />}
       </Sway>
     })}
-    {flowers.map(f => <Sway key={f.id} x={foot(f)} y={neck} i={f.i} a={slim ? 1.7 : 1.3}><g className="grow" style={{ transform: `translate(${f.x}px,${f.y}px)` }}>
+    {flowers.map(f => <Sway key={f.id} x={foot(f)} y={neck} i={f.i} a={(slim ? 1.7 : 1.3) * (1.9 - .9 * f.p)}><g className="grow" style={{ transform: `translate(${f.x}px,${f.y}px)` }}>
       <Bloom r={f.r} p={f.p} kind={seed + f.i} c={f.i % 2 ? mate : main} />
     </g></Sway>)}
     <path d={shape} fill={main.vase} />

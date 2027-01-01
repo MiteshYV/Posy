@@ -12,9 +12,9 @@ const LEAF = 'M0 0C6-16 24-20 36-14C30 0 14 8 0 0Z'
 const At = ({ x, y, s = 1, sx = s, r = 0, children }) => <g className="grow" style={{ transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${sx},${s})` }}>{children}</g>
 const Blossom = ({ r, c, eye }) => <>{[0, 72, 144, 216, 288].map(a => <ellipse key={a} cy={-r * .58} rx={r * .42} ry={r * .5} fill={c} transform={`rotate(${a})`} />)}<circle r={r * .3} fill={eye} /></>
 
-const Sprout = ({ x = 100, y, p }) => <At x={x} y={y} s={(p > 0 ? .55 + part(p, 0, .2) * .6 : .34) * (1 - part(p, .22, .32))}>
+const Sprout = ({ x = 100, y, p }) => <Sway x={x} y={y} a={4.5}><At x={x} y={y} s={(p > 0 ? .55 + part(p, 0, .2) * .6 : .34) * (1 - part(p, .22, .32))}>
   <path d="M0 4C2-12-2-22 0-34" stroke={GREEN} strokeWidth="5" fill="none" strokeLinecap="round" />
-  <path d="M0-32C-5-46-22-51-31-44C-26-31-10-26 0-32Z" fill={MID} /><path d="M0-32C5-46 22-51 31-44C26-31 10-26 0-32Z" fill={LIGHT} /></At>
+  <path d="M0-32C-5-46-22-51-31-44C-26-31-10-26 0-32Z" fill={MID} /><path d="M0-32C5-46 22-51 31-44C26-31 10-26 0-32Z" fill={LIGHT} /></At></Sway>
 
 // ---- the plants. `ps` are the parts' progress, `all` the plant's own, `y` the soil line.
 const PADS = [[112, 74, 38], [52, 128, 31], [156, 118, 31], [70, 92, 27], [146, 160, 23], [44, 166, 20], [100, 112, 24], [150, 84, 22], [80, 56, 22]]

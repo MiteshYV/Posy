@@ -1,5 +1,5 @@
 /* Idle movement. Only plants marked .live move, and only while they are on screen. */
-@keyframes breeze{0%,100%{transform:rotate(calc(var(--a)*-.35))}28%{transform:rotate(var(--a))}46%{transform:rotate(calc(var(--a)*.25))}66%{transform:rotate(calc(var(--a)*.8))}}
+@keyframes breeze{0%,100%{transform:rotate(calc(var(--a)*-.8))}28%{transform:rotate(calc(var(--a)*1.6))}46%{transform:rotate(calc(var(--a)*.2))}66%{transform:rotate(calc(var(--a)*1.25))}}
 @keyframes flap{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.28)}}
 @keyframes buzz{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
 @keyframes flutter{0%,100%{transform:translate(0,0) rotate(0)}18%{transform:translate(-9px,7px) rotate(-10deg)}40%{transform:translate(-21px,-3px) rotate(6deg)}62%{transform:translate(-13px,-13px) rotate(14deg)}82%{transform:translate(4px,-7px) rotate(-4deg)}}
@@ -13,6 +13,32 @@
 .live .hover{animation:hover 7.5s ease-in-out infinite;animation-delay:var(--gust,0s)}
 .live .stroll{animation:stroll 22s linear infinite;animation-delay:var(--gust,0s)}
 [data-idle] .live *,[data-idle] .passer,.live.rest *{animation-play-state:paused!important}
-.passer{position:absolute;left:0;top:150px;width:34px;height:34px;overflow:visible;pointer-events:none;z-index:1;animation:drift 48s linear 6s infinite both}
-[data-motion=off] .live *,[data-motion=off] .passer{animation:none!important}[data-motion=off] .passer{display:none}
-@media(prefers-reduced-motion:reduce){.live *{animation:none!important}.passer{display:none}}
+.passer{position:absolute;left:0;top:150px;width:34px;height:34px;overflow:visible;pointer-events:none;z-index:1;animation:drift 30s linear 2s infinite both}
+[data-motion=off] .pour{display:none}[data-motion=off] .live *,[data-motion=off] .passer{animation:none!important}[data-motion=off] .passer{display:none}
+@media(prefers-reduced-motion:reduce){.live *{animation:none!important}.passer,.pour{display:none}}
+/* ---- the room */
+@keyframes cloud{from{transform:translateX(-60px)}to{transform:translateX(210px)}}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes beam{0%,100%{opacity:calc(var(--o)*.65);transform:translateX(0)}50%{opacity:var(--o);transform:translateX(7px)}}
+@keyframes mote{0%{transform:translate(0,14px);opacity:0}30%{opacity:1}70%{opacity:1}100%{transform:translate(16px,-46px);opacity:0}}
+@keyframes breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
+@keyframes tail{0%,62%,100%{transform:rotate(0)}70%{transform:rotate(9deg)}78%{transform:rotate(-4deg)}86%{transform:rotate(6deg)}}
+@keyframes steam{0%{transform:translateY(6px);opacity:0}40%{opacity:.75}100%{transform:translateY(-12px);opacity:0}}
+@keyframes flame{0%,100%{transform:scale(1,1)}30%{transform:scale(.92,1.08)}60%{transform:scale(1.05,.94)}}
+.beam{opacity:var(--o)}
+.live .cloud{animation:cloud 46s linear -20s infinite}.live .cloud.slow{animation-duration:74s;animation-delay:-50s}
+.live .twinkle{animation:twinkle 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.71s)}
+.live .beam{animation:beam 12s ease-in-out infinite}.live .mote{animation:mote 9s linear infinite;animation-delay:calc(var(--i)*-1.6s)}
+.live .breath{animation:breath 3.8s ease-in-out infinite;transform-origin:100px 260px}.live .tail{animation:tail 7s ease-in-out infinite;transform-origin:152px 246px}
+.live .steam{animation:steam 3.4s ease-out infinite;animation-delay:calc(var(--i)*-.85s)}.live .flame{animation:flame .9s ease-in-out infinite;transform-origin:100px 232px}.live .glow{animation:twinkle 2.7s ease-in-out infinite}
+/* ---- answers to what you do */
+@keyframes rise{from{transform:translateY(26px) scale(.94);opacity:0}}
+@keyframes happy{0%,100%{transform:none}18%{transform:scale(1.07,.9)}42%{transform:scale(.95,1.09) rotate(-2deg)}64%{transform:scale(1.03,.98) rotate(1.500deg)}}
+@keyframes tip{0%{transform:translate(-70px,-20px);opacity:0}18%{transform:translate(0,0);opacity:1}32%,74%{transform:rotate(26deg)}90%{transform:rotate(0);opacity:1}100%{transform:translate(-50px,-20px);opacity:0}}
+@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(96px);opacity:0}}
+@keyframes pop{0%{transform:scale(.4)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes ripple{from{transform:scale(.6);opacity:.55}to{transform:scale(2);opacity:0}}
+@keyframes slide{from{transform:translateX(-14px);opacity:0}}
+@keyframes fill{from{width:0}}
+.pour{position:absolute;left:50%;top:calc(-6px + var(--top,0px));width:320px;margin-left:-160px;pointer-events:none;overflow:visible}
+.pour .tip{animation:tip 2.1s ease-in-out both;transform-origin:60px 60px}.pour .drop{opacity:0;animation:drop .62s ease-in calc(.66s + var(--i)*.1s) both}

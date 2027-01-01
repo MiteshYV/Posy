@@ -1,10 +1,12 @@
-:root{--cast:#3a0d2b2e}
+:root{--cast:#3a0d2b38;--frame:#fff8f2;--wall-shade:#eda9bf}
 *{box-sizing:border-box;margin:0}
 body{background:#ffc9d9;overflow:hidden;font-family:'Figtree Variable',sans-serif;color:#3a0d2b}
 #film{position:relative;width:1920px;height:1080px;overflow:hidden}
 #film section{position:absolute;inset:0}
 .paper{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffc9d9 0 120px,#ffd1df 120px 240px)}
-.shelf{position:absolute;left:0;right:0;top:820px;height:260px;background:linear-gradient(#d8305a 18px,#b3123f 18px calc(100% - 40px),#8c0b30 calc(100% - 40px))}
+.far{position:absolute;left:0;top:0}
+.shelf::before{content:'';position:absolute;left:0;right:0;top:-24px;height:25px;background:#ef7496;border-top:3px solid #c65578}
+.shelf{position:absolute;left:0;right:0;top:820px;height:260px;background:linear-gradient(#d8305a 10px,#c41c4b 10px,#b3123f 70%,#b3123f calc(100% - 40px),#8c0b30 calc(100% - 40px))}
 h1{position:absolute;font:400 110px/1.1 Caprasimo,serif;white-space:nowrap}
 h1 span{display:inline-block;overflow:hidden;white-space:pre;padding:0 0 .14em;margin-bottom:-.14em}h1 b{display:inline-block;font-weight:400}
 .pot{position:absolute;transform-origin:50% 100%}.pot svg{width:100%;height:100%;overflow:visible}

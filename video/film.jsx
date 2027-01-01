@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource/caprasimo/400.css'
 import '@fontsource-variable/figtree'
 import './film.css'
+import { Window } from '../src/Room.jsx'
 import Vase, { COLORS } from '../src/Vase.jsx'
 import macShot from './assets/mac.png'
 import phoneShot from './assets/home.png'
@@ -104,6 +105,7 @@ function Film({ t }) {
   const x = camera(t), on = i => Math.abs(x - i * W) < W
   return <div id="film">
     <div className="paper" style={{ backgroundPositionX: -x * .6 }} />
+    <svg className="far live" width="7000" height="820" style={{ transform: `translateX(${-x * .85}px)` }}>{[1250, 3132, 4844].map(at => <g key={at}><path className="beam" style={{ '--o': .34 }} fill="#fff6df" d={`M${at - 180} 330L${at + 10} 270L${at + 330} 820H${at + 60}ZM${at + 40} 270L${at + 205} 350L${at + 590} 820H${at + 370}Z`} /><Window x={at} y={250} s={2.2} /></g>)}</svg>
     <div className="shelf" />
     {[Grow, Bunch, Year, Sync, End].map((Scene, i) => on(i) && <section key={i} style={{ transform: `translateX(${i * W - x}px)` }}><Scene t={t} /></section>)}
   </div>
