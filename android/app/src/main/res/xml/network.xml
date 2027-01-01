@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sync talks plain HTTP to the Mac's address on the home network. Every message
+     is encrypted with the pairing code first (src/seal.js). -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

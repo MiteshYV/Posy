@@ -1,0 +1,6 @@
+{
+  "appId": "app.posy.goals", "productName": "Posy",
+  "files": ["dist", "electron", "src/model.js", "src/kinds.js", "src/seal.js", "!node_modules"],
+  "directories": { "output": "release", "buildResources": "build" },
+  "mac": { "target": [{ "target": "zip", "arch": ["arm64"] }], "category": "public.app-category.productivity", "icon": "build/icon.png", "identity": "-" }
+}

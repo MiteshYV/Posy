@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Posy</string>
+    <string name="title_activity_main">Posy</string>
+    <string name="package_name">app.posy.goals</string>
+    <string name="custom_url_scheme">app.posy.goals</string>
+</resources>
