@@ -132,10 +132,13 @@ dd{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;user-select:
 .adder .solid{flex:1}
 .read li{padding:10px 0;border-top:1px solid var(--rule);display:grid;gap:10px}.read b,.read small{display:block}.read .group{font:400 20px Caprasimo,serif}.read .group~div{padding-left:14px}
 .allout{padding:30px}
-.dock{position:fixed;z-index:3;left:50%;bottom:18px;transform:translateX(-50%);display:flex;padding:6px;border-radius:30px;background:var(--paper);box-shadow:0 4px 0 #2b0c2226,0 10px 26px #2b0c2230}.dock .ends{display:flex;flex:1;justify-content:space-around}
-.dock button{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;border-radius:24px;font-weight:650;color:var(--soft);transition:color .2s,background .2s}.dock button[aria-selected=true]{color:var(--on);background:var(--act)}
-.dock span{position:relative;display:block}.dock svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.dock i{position:absolute;top:-8px;left:15px;min-width:20px;padding:0 5px;border-radius:10px;background:#f27a33;color:#2b0c22;font:700 12.500px/20px 'Figtree Variable';text-align:center}.dock i.alert{min-width:10px;width:10px;height:10px;padding:0;top:-3px;left:18px}
+.icon{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dock{position:fixed;z-index:3;left:50%;bottom:18px;transform:translateX(-50%);padding:6px;border-radius:30px;background:var(--paper);box-shadow:0 4px 0 #2b0c2226,0 10px 26px #2b0c2230}.dock>div{display:flex;flex:1}
+.dock button{position:relative;z-index:0;display:flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;border-radius:24px;font-weight:650;color:var(--soft);transition:color .2s,background .2s}.dock button[aria-selected=true]{color:var(--on);background:var(--act)}
+.dock span{position:relative;display:block}.dock i{position:absolute;top:-8px;left:15px;min-width:20px;padding:0 5px;border-radius:10px;background:#f27a33;color:#2b0c22;font:700 12.500px/20px 'Figtree Variable';text-align:center}
+.fab{position:fixed;z-index:3;right:18px;bottom:calc(86px + var(--bot));width:60px;height:60px;display:grid;place-items:center;border-radius:20px;background:var(--act);color:var(--on);box-shadow:0 4px 0 #2b0c2238,0 8px 20px #2b0c2238;transition:transform .28s cubic-bezier(.2,1.1,.4,1),opacity .2s}.fab .icon{width:28px;height:28px;stroke-width:2.600}.fab:active{transform:scale(.92)}.fab.away{transform:translateY(90px) scale(.7);opacity:0;pointer-events:none}.fab.away:focus-visible{transform:none;opacity:1;pointer-events:auto}
+.switch2{display:flex;gap:10px;margin:0 20px 16px}.switch2 .seg{flex:1;background:var(--wall2)}.switch2 .seg button{flex:1;min-height:42px;border-radius:21px;font-weight:650;transition:background .2s,color .2s}.switch2 [aria-selected=true]{background:var(--act);color:var(--on)}
+.switch2 .seg i{display:inline-block;min-width:22px;margin-left:7px;padding:0 6px;border-radius:11px;background:var(--wall);color:var(--ink);font:650 13px/22px 'Figtree Variable'}.syncer{position:relative;flex:none;width:50px;border-radius:25px;display:grid;place-items:center;background:var(--wall2);color:var(--act)}.syncer .dot{position:absolute;top:9px;right:9px;margin:0}
 .home{flex:1 0 auto}.home.both{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:0 8px;align-items:start}
 .todo{padding:0 0 32px max(2.2vw,20px);display:grid;gap:22px}
 .todo h2,.group h2{font-size:22px;display:flex;align-items:baseline;gap:10px}.todo h2{margin-bottom:8px;justify-content:space-between}.todo h2 small{font:600 14px 'Figtree Variable'}
@@ -168,10 +171,9 @@ dd{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;user-select:
 .growth ol{list-style:none;padding:4px 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:14px 6px;text-align:center}.growth li .vase{width:100%;padding:0 10%}.growth li small{display:block;font-size:13px;line-height:1.15;margin-top:5px}
 .growth .later .vase{opacity:.38}.growth .now{border-radius:12px;box-shadow:0 0 0 3px var(--act);padding-bottom:4px}.growth .now small{color:var(--ink);font-weight:650}
 @media(max-width:860px){
-  .dock{left:0;right:0;bottom:0;transform:none;align-items:center;padding:7px 8px calc(7px + var(--bot));border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--rule),0 -6px 20px #2b0c2214}
-  .dock button{flex:1;max-width:96px;flex-direction:column;gap:3px;justify-content:center;min-height:52px;padding:0 4px;font-size:13px}.dock button[aria-selected=true]{background:none;color:var(--act)}
-  .dock button[aria-selected=true] span::before{content:'';position:absolute;inset:-4px -13px;border-radius:16px;background:var(--wall);z-index:-1}.dock button{z-index:0}
-  .dock .new{flex:none;width:54px;height:54px;min-height:54px;margin:0 4px;border-radius:50%;background:var(--act);color:var(--on)}.dock .new svg{width:26px;height:26px;stroke-width:2.600}
+  .dock{left:0;right:0;bottom:0;transform:none;padding:7px 20px calc(7px + var(--bot));border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--rule),0 -6px 20px #2b0c2214}
+  .dock button{flex:1;flex-direction:column;gap:3px;justify-content:center;min-height:52px;padding:0;font-size:13px}.dock button[aria-selected=true]{background:none;color:var(--act)}
+  .dock button[aria-selected=true] span::before{content:'';position:absolute;inset:-4px -18px;border-radius:16px;background:var(--wall);z-index:-1}.home{padding-bottom:160px!important}
   .home.both{display:block}.home.on-todo .shelves,.home.on-shelf>.todo{display:none}
   .home>.todo{padding:0 20px calc(100px + var(--bot))}
 }
@@ -183,7 +185,7 @@ dd{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;user-select:
   main{--h:304px;--p:86px;grid-template-columns:1fr 1fr;}.shelves{padding-bottom:calc(90px + var(--bot))}
   .hello h2{font-size:26px}.hello{padding-right:4px;line-height:1.4;font-size:15px}
 }
-#root>.toast{bottom:calc(92px + var(--bot))}
+#root>.toast{bottom:calc(92px + var(--bot))}@media(max-width:860px){#root>.toast{bottom:calc(158px + var(--bot))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.petals{display:none}}
 .ripen{transition:fill .9s}.draw{transition:stroke-dashoffset .9s,opacity .2s}.col rect{transition:y .9s cubic-bezier(.2,1.2,.4,1),height .9s cubic-bezier(.2,1.2,.4,1)}
 .todo li{animation:slide .4s ease-out backwards}.todo li:nth-child(2){animation-delay:40ms}.todo li:nth-child(3){animation-delay:80ms}.todo li:nth-child(4){animation-delay:120ms}.todo li:nth-child(n+5){animation-delay:160ms}

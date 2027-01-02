@@ -3,7 +3,7 @@ import { App as Native } from '@capacitor/app'
 import { daysLeft, everPlanted, fmt, inGarden, itemStatus, oldAttempts, status, view, years } from './model.js'
 import { pretty, tidy } from './seal.js'
 import * as store from './store.js'
-import Dock from './Dock.jsx'
+import Dock, { Fab, Icon } from './Dock.jsx'
 import EntryForm from './Entry.jsx'
 import Form, { GroupPick } from './Form.jsx'
 import { PHASES, phaseOf, sample, STEPS } from './growth.js'
@@ -166,7 +166,7 @@ export default function App() {
   const [year, setYear] = useState(thisYear)
   const [ui, setUi] = useState({}) // { at: 'goal'|'form'|'sync', id, draft, item, entry }; entry is an id or 'new'
   const [gone, setGone] = useState(null)
-  const [tab, setTab] = useState(null), [only, setOnly] = useState(null)
+  const [tab, setTab] = useState(null), from = useRef(null), [only, setOnly] = useState(null)
   const [, tick] = useState(0)
   useEffect(() => store.subscribe(setStore), [])
   useEffect(() => { const logs = oldAttempts(state); if (logs.length) store.put({ logs }) }, [state])
@@ -225,7 +225,7 @@ export default function App() {
   }
   const bringIn = g => { replant(g.id, { garden: false }); close(); setTab('shelf') }
   const shelf = goals.filter(g => !g.garden)
-  const list = year === thisYear() ? routines(goals) : [], groups = inGroups(shelf), view_ = tab === 'garden' ? 'garden' : wide ? 'shelf' : tab ?? (list.length ? 'todo' : 'shelf'), pick = groups.some(([n]) => n === only) ? only : null
+  const list = year === thisYear() ? routines(goals) : [], groups = inGroups(shelf), left_ = list.filter(x => x.w < 3 && !doneNow(x.item)).length, view_ = tab === 'garden' ? 'garden' : wide ? 'shelf' : tab ?? (list.length ? 'todo' : 'shelf'), pick = groups.some(([n]) => n === only) ? only : null
   return <>
     {view_ !== 'garden' && <header>
       <div className="year"><button onClick={() => setYear(year - 1)} disabled={year <= first} aria-label="Previous year">‹</button>
@@ -235,8 +235,11 @@ export default function App() {
       {wide && <nav className="tools">{store.platform !== 'web' && <button className="line" onClick={() => setUi({ at: 'sync' })}>Sync{link && sync.state === 'error' && <i className="dot" aria-label=" needs attention" />}</button>}
         <button className="solid new" onClick={() => fresh()}>New goal</button></nav>}
     </header>}
-    <Dock now={view_} onTab={id => { setTab(id); scrollTo(0, 0) }} onNew={wide ? null : () => fresh()} alert={link && sync.state === 'error'} onSync={!wide && store.platform !== 'web' ? () => setUi({ at: 'sync' }) : null}
-      tabs={[...(wide ? [] : [['todo', 'To do', list.filter(x => x.w < 3 && !doneNow(x.item)).length]]), ['shelf', 'Shelf'], ['garden', 'Garden', ready.length]]} />
+    {!wide && view_ !== 'garden' && <div className="switch2"><div className="seg" role="tablist" aria-label="Goals">{[['todo', 'To do', left_], ['shelf', 'Shelf']].map(([id, label, n]) =>
+      <button key={id} role="tab" aria-selected={view_ === id} onClick={() => { setTab(id); scrollTo(0, 0) }}>{label}{n > 0 && <i>{n}</i>}</button>)}</div>
+      {store.platform !== 'web' && <button className="syncer" onClick={() => setUi({ at: 'sync' })} aria-label="Sync"><Icon id="sync" />{link && sync.state === 'error' && <i className="dot" aria-label=" needs attention" />}</button>}</div>}
+    <Dock now={view_ === 'garden' ? 'garden' : 'goals'} todo={view_ === 'garden' || wide ? left_ : 0} ready={ready.length} onGo={id => { if (id === 'garden') { if (view_ !== 'garden') from.current = view_; setTab('garden') } else if (view_ === 'garden') setTab(from.current ?? 'shelf'); scrollTo(0, 0) }} />
+    {!wide && view_ !== 'garden' && <Fab onClick={() => fresh()} />}
     {view_ === 'garden' ? <Garden plants={garden} ready={ready} count={everPlanted(state)} fresh={fresh_} onPlant={plantOut} onMove={(id, at) => replant(id, { gx: at.x, gy: at.y })} onOpen={g => setUi({ at: 'goal', id: g.id })} /> :
     <div className={`home ${list.length || view_ === 'todo' ? `both on-${view_}` : ''}`}>
       {view_ === 'todo' && !list.length && <section className="todo"><div><h2>Nothing to do right now</h2><p>Goals you repeat, like “Yoga once a week”, show up here when they’re due. Everything else is on the shelf.</p></div></section>}
