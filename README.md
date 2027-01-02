@@ -122,7 +122,7 @@ One React interface is wrapped with [Electron](https://www.electronjs.org) for t
 | `src/Motion.jsx`, `src/motion.css` | The breeze, the visitors and other movement |
 | `src/growth.js` | The ten phases of each plant. Open `/video/plants.html` in `npm run dev` to see them all |
 | `src/store.js`, `src/seal.js` | Saving, syncing and encryption |
-| `src/App.jsx`, `List.jsx`, `Entry.jsx`, `Form.jsx`, `Paste.jsx` | The screens |
+| `src/App.jsx`, `Dock.jsx`, `List.jsx`, `Entry.jsx`, `Form.jsx`, `Paste.jsx` | The screens and navigation |
 | `electron/main.js` | The Mac window, saved files and the sync server |
 | `video/` | The film above, built from the app's own drawings |
 

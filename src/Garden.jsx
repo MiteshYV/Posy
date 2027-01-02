@@ -58,10 +58,10 @@ function Creature({ id }) {
 const Lamp = ({ lit }) => <svg className="creature live" style={{ left: 1392, top: 566, zIndex: 566 }} width="1" height="1" aria-hidden="true"><path d="M0 0V-124" stroke="#3a0d2b" strokeWidth="7" /><path d="M-15-124H15L10-158H-10Z" fill={lit ? '#ffe27a' : '#fff6ec'} stroke="#3a0d2b" strokeWidth="4" /><path d="M-15-158H15L0-174Z" fill="#3a0d2b" /><path d="M-12 0H12" stroke="#3a0d2b" strokeWidth="8" strokeLinecap="round" /></svg>
 
 export default function Garden({ plants, ready, count, fresh, onPlant, onMove, onOpen }) {
-  const plot = useRef(), [scale, setScale] = useState(0), [moving, setMoving] = useState(false), [drag, setDrag] = useState(null), sky = useSky()
-  const here = arrived(count), has = Object.fromEntries(here.map(m => [m.id, true])), next = upcoming(count), prev = here.at(-1)?.at ?? 0
+  const plot = useRef(), [{ h: tall, k: scale }, setBox] = useState({ h: 0, k: 0 }), [moving, setMoving] = useState(false), [drag, setDrag] = useState(null), [open, setOpen] = useState(null), sky = useSky()
+  const here = arrived(count), has = Object.fromEntries(here.map(m => [m.id, true])), next = upcoming(count), prev = here.at(-1)?.at ?? 0, many = count === 1 ? '1 plant' : `${count} plants`
   useLayoutEffect(() => {
-    const fit = () => setScale(Math.max(plot.current.clientWidth / WORLD.w, (innerWidth < 860 ? Math.max(430, Math.min(600, innerHeight - 330)) : 0) / WORLD.h))
+    const fit = () => { const { clientWidth: w, clientHeight: h } = plot.current; setBox({ h, k: Math.max(w / WORLD.w, h / WORLD.h) }) }
     const o = new ResizeObserver(fit)
     o.observe(plot.current); fit()
     return () => o.disconnect()
@@ -83,9 +83,8 @@ export default function Garden({ plants, ready, count, fresh, onPlant, onMove, o
     if (moving && d) { e.preventDefault(); onMove(p.id, settle(p.gx + d[0], p.gy + d[1])) }
   }
   return <section className="garden" aria-label="Garden">
-    {ready.length > 0 && <div className="ready"><h2>Ready to plant <small>{ready.length}</small></h2><ul>{ready.map(g => <li key={g.id}><Vase plant={g.plant} color={g.color} items={g.items} seed={hash(g.id) % 12} label="" /><b>{g.title}</b><button className="act" onClick={() => onPlant(g)} aria-label={`Plant ${g.title}`}>Plant</button></li>)}</ul></div>}
-    <div className="plot" ref={plot} style={{ height: WORLD.h * scale || 480 }} tabIndex={-1}>
-      <div className="world-box" style={{ width: WORLD.w * scale, height: WORLD.h * scale }}><div className={`world ${moving ? 'moving' : ''}`} style={{ transform: `scale(${scale})`, width: WORLD.w, height: WORLD.h }}>
+    <div className="plot" ref={plot} onWheel={e => { if (!e.deltaX) plot.current.scrollLeft += e.deltaY }} tabIndex={-1}>
+      <div className="world-box" style={{ width: WORLD.w * scale, height: WORLD.h * scale, marginTop: tall - WORLD.h * scale }}><div className={`world ${moving ? 'moving' : ''}`} style={{ transform: `scale(${scale})`, width: WORLD.w, height: WORLD.h }}>
         <Scene sky={sky} has={has} />
         {here.filter(m => HOMES[m.id]).map(m => <Creature key={m.id} id={m.id} />)}{has.bench && <Lamp lit={sky === 'night' || sky === 'dusk'} />}
         {plants.map((p, i) => { const at = drag?.id === p.id ? drag : { x: p.gx, y: p.gy }, s = depth(at.y)
@@ -101,16 +100,17 @@ export default function Garden({ plants, ready, count, fresh, onPlant, onMove, o
         {sky === 'night' && <svg className="scene live flies" width={WORLD.w} height={WORLD.h} aria-hidden="true">{[...Array(16).keys()].map(i => <g key={i} className="hover" style={{ '--gust': `${-i * 1.3}s` }}><circle className="twinkle" style={{ '--i': i }} cx={(i * 521 + 90) % 1600} cy={480 + (i * 211) % 330} r="4.500" fill="#fff3a0" /></g>)}</svg>}
       </div></div>
     </div>
-    <div className="below">
-      <div className="tally"><div><h2>{count === 1 ? '1 plant' : `${count} plants`} grown</h2>
-        <p>{next ? `${next.at - count === 1 ? 'One more plant' : `${next.at - count} more plants`} until ${next.id === 'ducks' ? 'ducks arrive' : next.id === 'pond' || next.id === 'bench' ? `the ${next.name.toLowerCase()}` : `the ${next.name.toLowerCase()} arrives`}.` : 'Everyone has moved in.'}</p></div>
-        {plants.length > 0 && <button className={moving ? 'solid' : 'line'} onClick={() => setMoving(!moving)}>{moving ? 'Done' : 'Move plants'}</button>}</div>
+    <div className="over">{moving ? <><p className="pill">Drag plants to a new spot</p><button className="pill strong" onClick={() => setMoving(false)}>Done</button></>
+      : <><button className="pill" onClick={() => setOpen('friends')}>{next ? <Portrait id={next.id} hidden /> : <Portrait id="owl" />}<span><b>{many}</b>{next && <small>{next.at - count} to go</small>}</span></button>
+        {plants.length > 0 && <button className="pill round_" onClick={() => setMoving(true)} aria-label="Move plants"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /></svg></button>}</>}</div>
+    {ready.length > 0 && !moving && <button className="pill strong tray" onClick={() => setOpen('ready')}>{ready.length === 1 ? '1 plant is ready' : `${ready.length} plants are ready`}</button>}
+    {!plants.length && !ready.length && <p className="pill tray">Fully grown plants can move in here</p>}
+    {open === 'ready' && <Sheet title="Ready to plant" onClose={() => setOpen(null)}><div className="body"><button className="round" onClick={() => setOpen(null)} aria-label="Close">×</button><h2>Ready to plant</h2>
+      <ul className="ready">{ready.map(g => <li key={g.id}><Vase plant={g.plant} color={g.color} items={g.items} seed={hash(g.id) % 12} label="" /><b>{g.title}</b><button className="act" onClick={() => { setOpen(null); onPlant(g) }} aria-label={`Plant ${g.title}`}>Plant</button></li>)}</ul></div></Sheet>}
+    {open === 'friends' && <Sheet title="Who lives here" onClose={() => setOpen(null)}><div className="body"><button className="round" onClick={() => setOpen(null)} aria-label="Close">×</button><h2>Who lives here</h2>
+      <p>{next ? `${many} so far. ${next.at - count === 1 ? 'One more' : `${next.at - count} more`} until the next arrival.` : 'Everyone has moved in.'}</p>
       {next && <div className="bar"><i style={{ width: `${(count - prev) / (next.at - prev) * 100}%`, background: '#3f9a4f' }} /></div>}
-      {moving && <p>Drag a plant to its new spot.</p>}
-      {!plants.length && !ready.length && <p>When a goal is fully grown, you can move its plant out here. It stays for good, year after year.</p>}
-      <h3>Who lives here</h3>
-      <ul className="friends">{MILESTONES.map(m => { const in_ = count >= m.at; return <li key={m.id} className={in_ ? '' : 'later'}><Portrait id={m.id} hidden={!in_} /><b>{in_ ? m.name : '?'}</b><small>{m.at === 1 ? '1 plant' : `${m.at} plants`}</small></li> })}</ul>
-    </div>
+      <ul className="friends">{MILESTONES.map(m => { const in_ = count >= m.at; return <li key={m.id} className={in_ ? '' : 'later'}><Portrait id={m.id} hidden={!in_} /><b>{in_ ? m.name : '?'}</b><small>{m.at === 1 ? '1 plant' : `${m.at} plants`}</small></li> })}</ul></div></Sheet>}
   </section>
 }
 
